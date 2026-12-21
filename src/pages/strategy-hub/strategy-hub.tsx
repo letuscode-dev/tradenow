@@ -40,6 +40,9 @@ const ParameterInput = ({ id, label, max, min = '0.01', onChange, step = '0.01',
 );
 
 type TTickHistoryResponse = {
+    error?: {
+        message?: string;
+    };
     history?: {
         prices?: Array<number | string>;
     };
@@ -53,14 +56,24 @@ const EMPTY_DIGIT_DISTRIBUTION: TDigitDistribution[] = Array.from({ length: 10 }
 
 type TDigitDistributionProps = {
     distribution: TDigitDistribution[];
+    has_error: boolean;
     is_loading: boolean;
     latest_digit: number | null;
+    onRefresh: () => void;
     sample_size: number;
 };
 
-const DigitDistribution = ({ distribution, is_loading, latest_digit, sample_size }: TDigitDistributionProps) => {
+const DigitDistribution = ({
+    distribution,
+    has_error,
+    is_loading,
+    latest_digit,
+    onRefresh,
+    sample_size,
+}: TDigitDistributionProps) => {
     const highest_percentage = Math.max(...distribution.map(({ percentage }) => percentage), 0);
     const lowest_percentage = Math.min(...distribution.map(({ percentage }) => percentage));
+    const has_distinct_percentages = highest_percentage > lowest_percentage;
 
     return (
         <section aria-busy={is_loading} aria-label='Digit distribution' className='strategy-hub__digit-distribution'>
@@ -68,20 +81,34 @@ const DigitDistribution = ({ distribution, is_loading, latest_digit, sample_size
                 <span>
                     <Localize i18n_default_text='Digit distribution' />
                 </span>
-                {is_loading ? (
-                    <span>
-                        <Localize i18n_default_text='Updating live ticks' />
+                <div className='strategy-hub__digit-distribution-meta'>
+                    <span aria-live='polite'>
+                        {is_loading ? (
+                            <Localize i18n_default_text='Updating ticks' />
+                        ) : has_error ? (
+                            <Localize i18n_default_text='Unable to load ticks' />
+                        ) : (
+                            <Localize i18n_default_text='Last {{count}} ticks' values={{ count: sample_size || '1,000' }} />
+                        )}
                     </span>
-                ) : (
-                    <span>
-                        <Localize i18n_default_text='Last {{count}} ticks' values={{ count: sample_size || '1,000' }} />
-                    </span>
-                )}
+                    <button
+                        aria-label='Refresh digit distribution'
+                        className='strategy-hub__distribution-refresh'
+                        disabled={is_loading}
+                        onClick={onRefresh}
+                        type='button'
+                    >
+                        <span aria-hidden='true'>↻</span>
+                        <Localize i18n_default_text='Refresh' />
+                    </button>
+                </div>
             </div>
-            <div className='strategy-hub__digit-distribution-chart'>
+            <div aria-label='Digit percentage distribution' className='strategy-hub__digit-distribution-chart' role='list'>
                 {distribution.map(({ digit, percentage }) => {
-                    const is_highest = sample_size > 0 && percentage === highest_percentage && highest_percentage > 0;
-                    const is_lowest = sample_size > 0 && percentage === lowest_percentage && lowest_percentage > 0;
+                    const is_highest =
+                        sample_size > 0 && has_distinct_percentages && percentage === highest_percentage && highest_percentage > 0;
+                    const is_lowest =
+                        sample_size > 0 && has_distinct_percentages && percentage === lowest_percentage && lowest_percentage > 0;
                     const bar_height = sample_size > 0 ? Math.max((percentage / highest_percentage) * 100, 14) : 14;
                     const bar_class_name = [
                         'strategy-hub__digit-bar',
@@ -92,7 +119,12 @@ const DigitDistribution = ({ distribution, is_loading, latest_digit, sample_size
                         .join(' ');
 
                     return (
-                        <div className='strategy-hub__digit-column' key={digit}>
+                        <div
+                            aria-label={sample_size ? `Digit ${digit}: ${percentage.toFixed(1)}%` : `Digit ${digit}: unavailable`}
+                            className='strategy-hub__digit-column'
+                            key={digit}
+                            role='listitem'
+                        >
                             <span className='strategy-hub__digit-percentage'>
                                 {sample_size ? `${percentage.toFixed(1)}%` : '—'}
                             </span>
@@ -122,6 +154,8 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     const [latest_digit, setLatestDigit] = React.useState<number | null>(null);
     const [sample_size, setSampleSize] = React.useState(0);
     const [is_distribution_loading, setIsDistributionLoading] = React.useState(false);
+    const [has_distribution_error, setHasDistributionError] = React.useState(false);
+    const [distribution_refresh_key, setDistributionRefreshKey] = React.useState(0);
     const can_run = hasValidStrategyParameters(parameters) && !is_submitting && !is_running;
 
     React.useEffect(() => {
@@ -129,15 +163,23 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
 
         if (!is_expanded) return undefined;
 
+        setDigitDistribution(EMPTY_DIGIT_DISTRIBUTION);
+        setLatestDigit(null);
+        setSampleSize(0);
+        setHasDistributionError(false);
+        setIsDistributionLoading(true);
+
         const api = api_base.api as unknown as {
             send: (payload: Record<string, number | string>) => Promise<TTickHistoryResponse>;
         } | null;
 
-        if (!api) return undefined;
+        if (!api) {
+            setHasDistributionError(true);
+            setIsDistributionLoading(false);
+            return undefined;
+        }
 
         const load_distribution = async () => {
-            setIsDistributionLoading(true);
-
             try {
                 const response = await api.send({
                     count: 1000,
@@ -145,6 +187,9 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                     style: 'ticks',
                     ticks_history: parameters.market,
                 });
+                if (response.error || !response.history?.prices?.length) {
+                    throw new Error(response.error?.message || 'No tick history is available for this market.');
+                }
                 const pip_size = (api_base.pip_sizes as Record<string, number>)[parameters.market];
                 const analysis = getDigitDistribution(response.history?.prices ?? [], pip_size);
 
@@ -155,6 +200,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                 }
             } catch (error) {
                 console.error('Unable to load digit distribution from Strategy Hub.', error);
+                if (!is_cancelled) setHasDistributionError(true);
             } finally {
                 if (!is_cancelled) setIsDistributionLoading(false);
             }
@@ -165,13 +211,15 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
         return () => {
             is_cancelled = true;
         };
-    }, [is_expanded, parameters.market]);
+    }, [distribution_refresh_key, is_expanded, parameters.market]);
 
     const onParameterChange = (key: keyof TStrategyParameters, value: string) => {
         setParameters(current_parameters => ({ ...current_parameters, [key]: value }));
     };
 
     const onReset = () => setParameters(strategy.parameters);
+
+    const onRefreshDistribution = () => setDistributionRefreshKey(current_key => current_key + 1);
 
     const onRunBot = async () => {
         const workspace = window.Blockly?.derivWorkspace;
@@ -267,8 +315,10 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         </div>
                         <DigitDistribution
                             distribution={digit_distribution}
+                            has_error={has_distribution_error}
                             is_loading={is_distribution_loading}
                             latest_digit={latest_digit}
+                            onRefresh={onRefreshDistribution}
                             sample_size={sample_size}
                         />
                     </div>
