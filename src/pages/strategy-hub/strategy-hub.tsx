@@ -125,96 +125,152 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
             <div className='strategy-hub__parameters-header'>
                 <div>
                     <button className='strategy-hub__back-button' onClick={() => setIsExpanded(false)} type='button'>
+                        <span aria-hidden='true'>←</span>
                         <Localize i18n_default_text='Back to strategies' />
                     </button>
-                    <span className='strategy-hub__section-label'>
-                        <Localize i18n_default_text='Trading parameters' />
-                    </span>
-                    <h2>{strategy.name}</h2>
-                    <p>
-                        <Localize i18n_default_text='Configure the bot before you run it live.' />
-                    </p>
+                    <div className='strategy-hub__parameters-title'>
+                        <div>
+                            <span className='strategy-hub__section-label'>
+                                <Localize i18n_default_text='Trading parameters' />
+                            </span>
+                            <h2>{strategy.name}</h2>
+                            <p>
+                                <Localize i18n_default_text='Set your trade limits, then start the strategy when you are ready.' />
+                            </p>
+                        </div>
+                        <span className='strategy-hub__strategy-status'>
+                            <span aria-hidden='true' className='strategy-hub__status-dot' />
+                            <Localize i18n_default_text='Rule set preserved' />
+                        </span>
+                    </div>
                 </div>
-                <span className='strategy-hub__strategy-status'>
-                    <Localize i18n_default_text='Rule set preserved' />
-                </span>
             </div>
-            <div className='strategy-hub__settings-grid'>
-                <label className='strategy-hub__field strategy-hub__field--full' htmlFor='strategy-hub-market'>
-                    <span>
-                        <Localize i18n_default_text='Market' />
-                    </span>
-                    <select
-                        id='strategy-hub-market'
-                        onChange={event => onParameterChange('market', event.target.value)}
-                        value={parameters.market}
-                    >
-                        {MARKETS.map(market => (
-                            <option key={market.value} value={market.value}>
-                                {market.label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <ParameterInput
-                    id='duration'
-                    label='Duration (ticks)'
-                    min='1'
-                    onChange={onParameterChange}
-                    step='1'
-                    value={parameters.duration}
-                />
-                <ParameterInput
-                    id='number_of_runs'
-                    label='Number of runs (blank for unlimited)'
-                    min='1'
-                    onChange={onParameterChange}
-                    step='1'
-                    value={parameters.number_of_runs}
-                />
-                <ParameterInput
-                    id='initial_stake'
-                    label='Initial stake'
-                    onChange={onParameterChange}
-                    value={parameters.initial_stake}
-                />
-                <ParameterInput
-                    id='payout_percentage'
-                    label='Payout %'
-                    max='100'
-                    min='1'
-                    onChange={onParameterChange}
-                    step='1'
-                    value={parameters.payout_percentage}
-                />
-                <ParameterInput
-                    id='max_consecutive_losses'
-                    label='Stop loss (consecutive losses)'
-                    min='1'
-                    onChange={onParameterChange}
-                    step='1'
-                    value={parameters.max_consecutive_losses}
-                />
-                <ParameterInput
-                    id='profit_threshold'
-                    label='Take profit'
-                    onChange={onParameterChange}
-                    value={parameters.profit_threshold}
-                />
+            <div className='strategy-hub__settings-sections'>
+                <section className='strategy-hub__settings-section' aria-labelledby={`strategy-setup-${strategy.id}`}>
+                    <div className='strategy-hub__settings-section-header'>
+                        <span aria-hidden='true'>01</span>
+                        <div>
+                            <h3 id={`strategy-setup-${strategy.id}`}>
+                                <Localize i18n_default_text='Trade setup' />
+                            </h3>
+                            <p>
+                                <Localize i18n_default_text='Choose the market and define how each run should begin.' />
+                            </p>
+                        </div>
+                    </div>
+                    <div className='strategy-hub__settings-grid'>
+                        <label className='strategy-hub__field strategy-hub__field--full' htmlFor='strategy-hub-market'>
+                            <span>
+                                <Localize i18n_default_text='Market' />
+                            </span>
+                            <select
+                                id='strategy-hub-market'
+                                onChange={event => onParameterChange('market', event.target.value)}
+                                value={parameters.market}
+                            >
+                                {MARKETS.map(market => (
+                                    <option key={market.value} value={market.value}>
+                                        {market.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <ParameterInput
+                            id='duration'
+                            label='Duration (ticks)'
+                            min='1'
+                            onChange={onParameterChange}
+                            step='1'
+                            value={parameters.duration}
+                        />
+                        <ParameterInput
+                            id='number_of_runs'
+                            label='Number of runs (blank for unlimited)'
+                            min='1'
+                            onChange={onParameterChange}
+                            step='1'
+                            value={parameters.number_of_runs}
+                        />
+                        <ParameterInput
+                            id='initial_stake'
+                            label='Initial stake'
+                            onChange={onParameterChange}
+                            value={parameters.initial_stake}
+                        />
+                        <ParameterInput
+                            id='payout_percentage'
+                            label='Payout %'
+                            max='100'
+                            min='1'
+                            onChange={onParameterChange}
+                            step='1'
+                            value={parameters.payout_percentage}
+                        />
+                    </div>
+                </section>
+                <section className='strategy-hub__settings-section' aria-labelledby={`strategy-risk-${strategy.id}`}>
+                    <div className='strategy-hub__settings-section-header'>
+                        <span aria-hidden='true'>02</span>
+                        <div>
+                            <h3 id={`strategy-risk-${strategy.id}`}>
+                                <Localize i18n_default_text='Risk controls' />
+                            </h3>
+                            <p>
+                                <Localize i18n_default_text='Set the boundaries that stop the bot automatically.' />
+                            </p>
+                        </div>
+                    </div>
+                    <div className='strategy-hub__settings-grid'>
+                        <ParameterInput
+                            id='max_consecutive_losses'
+                            label='Stop loss (consecutive losses)'
+                            min='1'
+                            onChange={onParameterChange}
+                            step='1'
+                            value={parameters.max_consecutive_losses}
+                        />
+                        <ParameterInput
+                            id='profit_threshold'
+                            label='Take profit'
+                            onChange={onParameterChange}
+                            value={parameters.profit_threshold}
+                        />
+                    </div>
+                </section>
             </div>
-            <p className='strategy-hub__rule-note'>
-                <Localize i18n_default_text='The bot keeps its original 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
-            </p>
-            <p className='strategy-hub__activity-note'>
-                <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
-            </p>
+            <div className='strategy-hub__strategy-notes'>
+                <div className='strategy-hub__rule-note'>
+                    <span aria-hidden='true' className='strategy-hub__note-icon'>✓</span>
+                    <div>
+                        <strong>
+                            <Localize i18n_default_text='Original strategy logic is protected' />
+                        </strong>
+                        <p>
+                            <Localize i18n_default_text='The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
+                        </p>
+                    </div>
+                </div>
+                <p className='strategy-hub__activity-note'>
+                    <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
+                </p>
+            </div>
             <div className='strategy-hub__actions'>
-                <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
-                    <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
-                </button>
-                <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
-                    <Localize i18n_default_text='Reset to bot settings' />
-                </button>
+                <div className='strategy-hub__actions-copy'>
+                    <strong>
+                        <Localize i18n_default_text='Ready to trade?' />
+                    </strong>
+                    <span>
+                        <Localize i18n_default_text='Your live activity will stay in Strategy Hub.' />
+                    </span>
+                </div>
+                <div className='strategy-hub__action-buttons'>
+                    <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
+                        <Localize i18n_default_text='Reset' />
+                    </button>
+                    <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
+                        <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
+                    </button>
+                </div>
             </div>
         </section>
     );
@@ -232,7 +288,7 @@ const StrategyHub = () => (
                 </h1>
             </div>
             <p>
-                <Localize i18n_default_text='Choose a strategy, review its settings, and run it from your Bot Builder.' />
+                <Localize i18n_default_text='Choose a strategy, review its settings, and run it directly from Strategy Hub.' />
             </p>
         </div>
         <div className='strategy-hub__cards'>
