@@ -216,7 +216,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                             </p>
                         </div>
                     </div>
-                    <div className='strategy-hub__settings-grid'>
+                    <div className='strategy-hub__settings-grid strategy-hub__settings-grid--risk'>
                         <ParameterInput
                             id='max_consecutive_losses'
                             label='Stop loss (consecutive losses)'
