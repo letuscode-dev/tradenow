@@ -133,10 +133,6 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                             <span className='strategy-hub__section-label'>
                                 <Localize i18n_default_text='Trading parameters' />
                             </span>
-                            <h2>{strategy.name}</h2>
-                            <p>
-                                <Localize i18n_default_text='Set your trade limits, then start the strategy when you are ready.' />
-                            </p>
                         </div>
                         <span className='strategy-hub__strategy-status'>
                             <span aria-hidden='true' className='strategy-hub__status-dot' />
@@ -185,7 +181,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         />
                         <ParameterInput
                             id='number_of_runs'
-                            label='Number of runs (blank for unlimited)'
+                            label='Number of runs'
                             min='1'
                             onChange={onParameterChange}
                             step='1'
