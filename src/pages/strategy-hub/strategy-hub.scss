@@ -1,32 +1,33 @@
 @use 'components/shared/styles/mixins' as *;
 
 .strategy-hub {
-    min-height: 100%;
-    padding: 3.2rem;
-    background:
-        radial-gradient(circle at 85% 5%, rgb(95 72 255 / 12%), transparent 28rem),
-        var(--general-main-1);
+    height: calc(100vh - 15.4rem);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2.4rem 40rem 3.2rem 2.4rem;
+    background: var(--general-main-1);
     color: var(--text-prominent);
 
     &__header {
         display: flex;
         align-items: end;
         justify-content: space-between;
-        gap: 2.4rem;
-        max-width: 112rem;
-        margin: 0 auto 2.4rem;
+        gap: 2rem;
+        max-width: 72rem;
+        margin: 0 0 2rem;
 
         h1 {
             margin: 0.4rem 0 0;
-            font-size: 2.8rem;
+            font-size: 2.4rem;
             line-height: 1.25;
         }
 
         p {
-            max-width: 42rem;
+            max-width: 36rem;
             margin: 0;
             color: var(--text-less-prominent);
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             line-height: 1.5;
         }
     }
@@ -43,73 +44,51 @@
 
     &__cards {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(30rem, 52rem));
-        justify-content: center;
-        gap: 2.4rem;
-        max-width: 112rem;
-        margin: 0 auto;
+        grid-template-columns: repeat(auto-fit, minmax(28rem, 42rem));
+        justify-content: start;
+        gap: 1.6rem;
+        max-width: 72rem;
     }
 
     &__card {
         overflow: hidden;
         border: 1px solid var(--border-normal);
-        border-radius: 2.4rem;
+        border-radius: 1.6rem;
         background: var(--general-section-1);
-        box-shadow: 0 1.2rem 3.2rem rgb(31 45 61 / 8%);
+        box-shadow: 0 0.6rem 1.8rem rgb(31 45 61 / 7%);
     }
 
     &__visual {
         position: relative;
         display: flex;
-        flex-direction: column;
-        justify-content: end;
-        min-height: 21rem;
-        padding: 2.4rem;
+        align-items: end;
+        justify-content: space-between;
+        min-height: 10.4rem;
+        padding: 1.6rem;
         overflow: hidden;
         background:
-            linear-gradient(125deg, rgb(6 18 37 / 96%), rgb(16 92 106 / 82%)),
-            linear-gradient(90deg, #071526, #167a86);
+            linear-gradient(125deg, rgb(8 33 55 / 96%), rgb(23 106 118 / 88%)),
+            linear-gradient(90deg, #0a2037, #146e79);
         color: #fff;
 
-        &:before,
-        &:after {
-            content: '';
-            position: absolute;
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        &:before {
-            top: -12rem;
-            right: -6rem;
-            width: 28rem;
-            height: 28rem;
-            border: 2rem solid rgb(111 249 226 / 18%);
-        }
-
-        &:after {
-            right: 4rem;
-            bottom: -7rem;
-            width: 15rem;
-            height: 15rem;
-            border: 1rem solid rgb(83 123 255 / 24%);
-        }
-
         strong {
-            position: relative;
-            z-index: 1;
-            max-width: 32rem;
-            margin-top: 0.5rem;
-            font-size: 3.2rem;
+            display: block;
+            max-width: 24rem;
+            margin-top: 0.6rem;
+            font-size: 2.1rem;
             letter-spacing: 0.02em;
-            line-height: 1;
+            line-height: 1.15;
         }
 
         .strategy-hub__eyebrow {
-            position: relative;
-            z-index: 1;
             color: rgb(255 255 255 / 76%);
         }
+    }
+
+    &__visual-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
     }
 
     &__live-badge,
@@ -126,55 +105,41 @@
     }
 
     &__live-badge {
-        position: absolute;
-        top: 1.6rem;
-        right: 1.6rem;
-        z-index: 1;
-        padding: 0.7rem 1.1rem;
+        padding: 0.5rem 0.8rem;
         background: #00a854;
     }
 
     &__digits {
-        position: relative;
-        z-index: 1;
         display: flex;
         gap: 0.5rem;
-        margin-top: 1.6rem;
+        flex: none;
 
         span {
             display: grid;
-            width: 3.5rem;
-            height: 3.5rem;
-            border: 1px solid rgb(255 255 255 / 38%);
-            border-radius: 0.7rem;
+            width: 2.8rem;
+            height: 2.8rem;
+            border: 1px solid rgb(255 255 255 / 30%);
+            border-radius: 0.5rem;
             background: rgb(8 27 46 / 66%);
             place-items: center;
-            font-size: 1.8rem;
+            font-size: 1.5rem;
             font-weight: 700;
         }
 
         &--active {
             border-color: #5df5c6 !important;
             background: #0cbb71 !important;
-            box-shadow: 0 0 1.4rem rgb(93 245 198 / 65%);
+            box-shadow: 0 0 1rem rgb(93 245 198 / 52%);
         }
     }
 
     &__card-content {
-        padding: 2.4rem;
-
-        h2 {
-            margin: 0;
-            color: var(--text-prominent);
-            font-size: 2.4rem;
-            line-height: 1.25;
-        }
+        padding: 1.6rem;
 
         p {
-            min-height: 5rem;
-            margin: 1.2rem 0 2.4rem;
+            margin: 0 0 1.6rem;
             color: var(--text-less-prominent);
-            font-size: 1.6rem;
+            font-size: 1.4rem;
             line-height: 1.5;
         }
     }
@@ -183,7 +148,7 @@
     &__run-button,
     &__reset-button {
         border: 0;
-        border-radius: 1.2rem;
+        border-radius: 0.8rem;
         cursor: pointer;
         font-size: 1.5rem;
         font-weight: 700;
@@ -203,24 +168,24 @@
 
     &__load-button {
         width: 100%;
-        min-height: 5.6rem;
-        padding: 1.2rem 2rem;
-        background: linear-gradient(100deg, #5573fa, #ad46e8);
+        min-height: 4.4rem;
+        padding: 1rem 1.6rem;
+        background: var(--button-primary-default);
         color: #fff;
         text-transform: uppercase;
     }
 
     &__parameters {
         border-top: 1px solid var(--border-normal);
-        padding: 2.4rem;
+        padding: 2rem;
         background: var(--general-main-1);
 
         &--expanded {
-            max-width: 78rem;
-            margin: 0 auto;
+            max-width: 68rem;
+            margin: 0;
             border: 1px solid var(--border-normal);
-            border-radius: 2.4rem;
-            box-shadow: 0 1.2rem 3.2rem rgb(31 45 61 / 8%);
+            border-radius: 1.6rem;
+            box-shadow: 0 0.6rem 1.8rem rgb(31 45 61 / 7%);
         }
     }
 
@@ -241,7 +206,7 @@
         h2 {
             margin: 0.4rem 0 0;
             color: var(--text-prominent);
-            font-size: 2.4rem;
+            font-size: 2rem;
             line-height: 1.25;
         }
     }
@@ -289,7 +254,7 @@
         select {
             box-sizing: border-box;
             width: 100%;
-            height: 4.8rem;
+            height: 4.4rem;
             border: 1px solid var(--border-normal);
             border-inline-start: 0.5rem solid #1b75f0;
             border-radius: 1rem;
@@ -307,27 +272,42 @@
     }
 
     &__rule-note {
-        margin: 1.6rem 0 2.4rem;
+        margin: 1.6rem 0;
+        color: var(--text-less-prominent);
+        font-size: 1.3rem;
+        line-height: 1.5;
+    }
+
+    &__activity-note {
+        margin: 0 0 1.6rem;
+        border-inline-start: 0.3rem solid var(--brand-red-coral);
+        padding-inline-start: 1rem;
         color: var(--text-less-prominent);
         font-size: 1.3rem;
         line-height: 1.5;
     }
 
     &__actions {
+        position: sticky;
+        bottom: -2rem;
         display: flex;
         gap: 1.2rem;
+        margin: 0 -2rem -2rem;
+        border-top: 1px solid var(--border-normal);
+        padding: 1.6rem 2rem;
+        background: var(--general-main-1);
     }
 
     &__run-button,
     &__reset-button {
-        min-height: 5.2rem;
-        padding: 1.2rem 2rem;
+        min-height: 4.6rem;
+        padding: 1rem 1.6rem;
     }
 
     &__run-button {
         flex: 1;
-        background: linear-gradient(100deg, #fa3838, #c40027);
-        box-shadow: 0 0.9rem 1.6rem rgb(196 0 39 / 20%);
+        background: var(--button-primary-default);
+        box-shadow: none;
         color: #fff;
         text-transform: uppercase;
 
@@ -344,7 +324,8 @@
     }
 
     @include mobile-or-tablet-screen {
-        min-height: calc(100vh - 11rem);
+        height: calc(100vh - 10.8rem);
+        min-height: 0;
         padding: 2.4rem 1.6rem 3.2rem;
 
         &__header {
@@ -362,7 +343,7 @@
         }
 
         &__visual {
-            min-height: 18rem;
+            min-height: 9.6rem;
         }
 
         &__parameters-header,
@@ -391,8 +372,20 @@
             border-radius: 1.6rem;
         }
 
-        &__visual strong {
-            font-size: 2.7rem;
+        &__actions {
+            bottom: -2rem;
+            margin: 0 -1.6rem -2rem;
+            padding: 1.2rem 1.6rem;
+        }
+
+        &__visual {
+            align-items: start;
+            flex-direction: column;
+            gap: 1.2rem;
+
+            strong {
+                font-size: 1.9rem;
+            }
         }
 
         &__settings-grid {

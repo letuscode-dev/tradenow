@@ -1,7 +1,6 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
 import { load, save_types } from '@/external/bot-skeleton';
-import { DBOT_TABS } from '@/constants/bot-contents';
 import { useStore } from '@/hooks/useStore';
 import { Localize } from '@deriv-com/translations';
 import { MARKETS, STRATEGIES, TStrategy } from './strategy-hub.data';
@@ -34,9 +33,8 @@ const ParameterInput = ({ id, label, max, min = '0.01', onChange, step = '0.01',
 );
 
 const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
-    const { dashboard, run_panel } = useStore();
-    const { setActiveTab } = dashboard;
-    const { is_running, onRunButtonClick } = run_panel;
+    const { run_panel } = useStore();
+    const { is_running, onRunButtonClick, setActiveTabIndex } = run_panel;
     const [is_expanded, setIsExpanded] = React.useState(false);
     const [is_submitting, setIsSubmitting] = React.useState(false);
     const [parameters, setParameters] = React.useState<TStrategyParameters>(strategy.parameters);
@@ -72,7 +70,9 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
             }
 
             setIsSubmitting(false);
-            setActiveTab(DBOT_TABS.BOT_BUILDER);
+            // Keep the customer in Strategy Hub. The workspace is updated in the
+            // background for the trade engine, while run activity stays in the run panel.
+            setActiveTabIndex(0);
             window.setTimeout(() => onRunButtonClick(), 0);
         } catch (error) {
             console.error('Unable to load strategy from Strategy Hub.', error);
@@ -82,34 +82,37 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
 
     if (!is_expanded) {
         return (
-        <article className='strategy-hub__card' data-testid={`strategy-card-${strategy.id}`}>
-            <div className='strategy-hub__visual' aria-hidden='true'>
-                <span className='strategy-hub__live-badge'>LIVE</span>
-                <span className='strategy-hub__eyebrow'>LAST DIGIT FREQUENCY</span>
-                <strong>{strategy.name}</strong>
-                <div className='strategy-hub__digits'>
-                    <span>4</span>
-                    <span>0</span>
-                    <span>2</span>
-                    <span className='strategy-hub__digits--active'>6</span>
-                    <span>8</span>
-                    <span>1</span>
+            <article className='strategy-hub__card' data-testid={`strategy-card-${strategy.id}`}>
+                <div className='strategy-hub__visual'>
+                    <div className='strategy-hub__visual-heading'>
+                        <div className='strategy-hub__visual-meta'>
+                            <span className='strategy-hub__live-badge'>LIVE</span>
+                            <span className='strategy-hub__eyebrow'>LAST DIGIT FREQUENCY</span>
+                        </div>
+                        <strong>{strategy.name}</strong>
+                    </div>
+                    <div className='strategy-hub__digits' aria-hidden='true'>
+                        <span>4</span>
+                        <span>0</span>
+                        <span>2</span>
+                        <span className='strategy-hub__digits--active'>6</span>
+                        <span>8</span>
+                        <span>1</span>
+                    </div>
                 </div>
-            </div>
-            <div className='strategy-hub__card-content'>
-                <h2>{strategy.name}</h2>
-                <p>{strategy.description}</p>
-                <button
-                    aria-controls={`strategy-settings-${strategy.id}`}
-                    aria-expanded={is_expanded}
-                    className='strategy-hub__load-button'
-                    onClick={() => setIsExpanded(true)}
-                    type='button'
-                >
-                    <Localize i18n_default_text='Load live bot' />
-                </button>
-            </div>
-        </article>
+                <div className='strategy-hub__card-content'>
+                    <p>{strategy.description}</p>
+                    <button
+                        aria-controls={`strategy-settings-${strategy.id}`}
+                        aria-expanded={is_expanded}
+                        className='strategy-hub__load-button'
+                        onClick={() => setIsExpanded(true)}
+                        type='button'
+                    >
+                        <Localize i18n_default_text='Load live bot' />
+                    </button>
+                </div>
+            </article>
         );
     }
 
@@ -201,6 +204,9 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
             </div>
             <p className='strategy-hub__rule-note'>
                 <Localize i18n_default_text='The bot keeps its original 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
+            </p>
+            <p className='strategy-hub__activity-note'>
+                <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
             </p>
             <div className='strategy-hub__actions'>
                 <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
