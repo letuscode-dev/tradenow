@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { LOGO_CANDIDATES } from '../../../../utils/branding';
+import { getAppName, LOGO_CANDIDATES } from '../../../../utils/branding';
 import { LogoMark } from '../LogoMark';
 
 // Default to the old-BFF fallback (all extension candidates) so the probing tests
@@ -16,9 +16,11 @@ jest.mock('../../../../utils/branding', () => {
 });
 
 // No NEXT_PUBLIC_DERIV_APP_NAME / preview name in the test env, so getAppName()
-// resolves to brand.config.json platform.name ("Deriv Trading Bot").
+// resolves to the current brand.config.json platform.name.
 describe('LogoMark', () => {
     const originalAppBuild = process.env.NEXT_PUBLIC_APP_BUILD;
+    const appName = getAppName();
+    const appBadgeLetter = appName.trim().charAt(0).toUpperCase();
 
     beforeEach(() => {
         mockLogoCandidates = LOGO_CANDIDATES;
@@ -30,7 +32,7 @@ describe('LogoMark', () => {
 
     it('renders the resolved app name', () => {
         render(<LogoMark />);
-        expect(screen.getByText('Deriv Trading Bot')).toBeInTheDocument();
+        expect(screen.getByText(appName)).toBeInTheDocument();
     });
 
     it('renders the logo image (first candidate) by default', () => {
@@ -48,7 +50,7 @@ describe('LogoMark', () => {
         }
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
         // Letter badge shows the first letter of the app name.
-        expect(screen.getByText('D')).toBeInTheDocument();
+        expect(screen.getByText(appBadgeLetter)).toBeInTheDocument();
     });
 
     it('skips logo file probing in the preview build and renders the letter badge', () => {
@@ -58,7 +60,7 @@ describe('LogoMark', () => {
         process.env.NEXT_PUBLIC_APP_BUILD = 'true';
         render(<LogoMark />);
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.getByText('D')).toBeInTheDocument();
+        expect(screen.getByText(appBadgeLetter)).toBeInTheDocument();
     });
 
     it('hides the name text when preview showAppName is false', () => {
@@ -71,7 +73,7 @@ describe('LogoMark', () => {
             setPreviewShowAppName(false);
         });
         render(<LogoMark />);
-        expect(screen.queryByText('Deriv Trading Bot')).not.toBeInTheDocument();
+        expect(screen.queryByText(appName)).not.toBeInTheDocument();
         act(() => {
             setPreviewShowAppName(true);
         });
@@ -82,7 +84,7 @@ describe('LogoMark', () => {
         render(<LogoMark />);
         // The BFF said no logo ships — no <img> probe (which would 404), only the badge.
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.getByText('D')).toBeInTheDocument();
+        expect(screen.getByText(appBadgeLetter)).toBeInTheDocument();
     });
 
     it('renders exactly the recorded logo_path when the BFF wrote one', () => {
@@ -92,6 +94,6 @@ describe('LogoMark', () => {
         // A failed load falls straight to the badge — no other extensions to guess.
         fireEvent.error(screen.getByRole('img'));
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.getByText('D')).toBeInTheDocument();
+        expect(screen.getByText(appBadgeLetter)).toBeInTheDocument();
     });
 });

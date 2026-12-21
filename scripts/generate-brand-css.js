@@ -4,6 +4,15 @@ const path = require('path');
 // Import brand configuration from project root
 const brandConfig = require('../brand.config.json');
 
+const formatColor = color => {
+    const hex = color.toLowerCase();
+    const shorthandMatch = /^#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3$/.exec(hex);
+
+    return shorthandMatch ? `#${shorthandMatch[1]}${shorthandMatch[2]}${shorthandMatch[3]}` : hex;
+};
+
+const formatFontFamily = fontFamily => fontFamily.toLowerCase();
+
 // Main function to update brand colors in _themes.scss
 const updateBrandColorsInThemes = () => {
     const themesPath = path.join(__dirname, '../src/components/shared/styles/_themes.scss');
@@ -23,35 +32,35 @@ const updateBrandColorsInThemes = () => {
     // Generate brand color variables from config
     const brandColorLines = [
         '    /* Brand colors - dynamically generated from brand.config.json */',
-        `    --brand-white: ${colors.white};`,
-        `    --brand-dark-grey: ${colors.black};`,
-        `    --brand-red-coral: ${colors.primary}; /* legacy compatibility */`,
-        `    --brand-orange: ${colors.tertiary}; /* legacy compatibility */`,
+        `    --brand-white: ${formatColor(colors.white)};`,
+        `    --brand-dark-grey: ${formatColor(colors.black)};`,
+        `    --brand-red-coral: ${formatColor(colors.primary)}; /* legacy compatibility */`,
+        `    --brand-orange: ${formatColor(colors.tertiary)}; /* legacy compatibility */`,
         '',
         '    /* Dynamic brand colors (set by brand configuration) */',
-        `    --brand-primary: ${colors.primary};`,
-        `    --brand-secondary: ${colors.secondary};`,
-        `    --brand-tertiary: ${colors.tertiary};`,
-        `    --brand-success: ${colors.success};`,
-        `    --brand-danger: ${colors.danger};`,
-        `    --brand-warning: ${colors.warning};`,
-        `    --brand-info: ${colors.info};`,
-        `    --brand-neutral: ${colors.neutral};`,
+        `    --brand-primary: ${formatColor(colors.primary)};`,
+        `    --brand-secondary: ${formatColor(colors.secondary)};`,
+        `    --brand-tertiary: ${formatColor(colors.tertiary)};`,
+        `    --brand-success: ${formatColor(colors.success)};`,
+        `    --brand-danger: ${formatColor(colors.danger)};`,
+        `    --brand-warning: ${formatColor(colors.warning)};`,
+        `    --brand-info: ${formatColor(colors.info)};`,
+        `    --brand-neutral: ${formatColor(colors.neutral)};`,
     ];
 
     // Generate typography variables if available
     if (typography && typography.font_family) {
         brandColorLines.push('');
         brandColorLines.push('    /* Brand typography - dynamically generated from brand.config.json */');
-        brandColorLines.push(`    --brand-font-primary: ${typography.font_family.primary};`);
-        brandColorLines.push(`    --brand-font-secondary: ${typography.font_family.secondary};`);
-        brandColorLines.push(`    --brand-font-monospace: ${typography.font_family.monospace};`);
+        brandColorLines.push(`    --brand-font-primary: ${formatFontFamily(typography.font_family.primary)};`);
+        brandColorLines.push(`    --brand-font-secondary: ${formatFontFamily(typography.font_family.secondary)};`);
+        brandColorLines.push(`    --brand-font-monospace: ${formatFontFamily(typography.font_family.monospace)};`);
     }
 
     // Closing marker so subsequent runs replace this block deterministically
     // (the replacement logic below keys off this exact marker) rather than
     // appending a stale duplicate block.
-    brandColorLines.push('    /* [/AI] */');
+    brandColorLines.push('', '    /* [/AI] */');
 
     // Find and replace the brand colors section
     let insertionPoint = -1;

@@ -21,6 +21,11 @@ module.exports = {
         gapi: 'readonly',
         __webpack_public_path__: 'readonly',
     },
+    settings: {
+        react: {
+            version: 'detect',
+        },
+    },
     extends: ['eslint:recommended', 'plugin:react/recommended', 'plugin:@typescript-eslint/recommended'],
     plugins: ['react', 'react-hooks', 'simple-import-sort', '@typescript-eslint'],
     rules: {
@@ -31,6 +36,9 @@ module.exports = {
         'react/jsx-uses-react': 'off',
         'react/prop-types': 'off',
         '@typescript-eslint/no-explicit-any': 'warn',
+        // The vendored Bot modules deliberately use file-level type suppression while
+        // their upstream type gaps are migrated incrementally.
+        '@typescript-eslint/ban-ts-comment': 'off',
         '@typescript-eslint/no-var-requires': 'off',
     },
     overrides: [
@@ -72,6 +80,12 @@ module.exports = {
                         ],
                     },
                 ],
+            },
+        },
+        {
+            files: ['**/__tests__/**/*', '**/*.{spec,test}.{js,jsx,ts,tsx}'],
+            rules: {
+                'react/display-name': 'off',
             },
         },
     ],

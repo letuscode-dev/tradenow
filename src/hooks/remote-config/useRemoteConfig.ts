@@ -28,6 +28,8 @@ const DEFAULT_CONFIG: TRemoteConfigData = {
  * @returns Object with data property containing feature flag values
  */
 const useRemoteConfig = (_shouldLoad?: boolean): { data: TRemoteConfigData } => {
+    void _shouldLoad;
+
     return {
         data: DEFAULT_CONFIG,
     };

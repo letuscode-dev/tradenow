@@ -74,6 +74,16 @@ npm run dev
 The app is available at `http://localhost:4003`. (`npm install` and `npm run dev`
 also regenerate brand CSS — see Branding below.)
 
+## Quality checks
+
+```bash
+npm run check
+npm test -- --runInBand
+```
+
+`check` runs TypeScript, JavaScript/TypeScript linting, and SCSS linting. The test
+suite runs serially here because some browser-oriented tests share global state.
+
 ## Step 4: Build for Production
 
 ```bash

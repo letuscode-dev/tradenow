@@ -116,17 +116,17 @@ export function parseCallbackParams(url: string): CallbackParams {
  * Validate the OAuth callback parameters.
  * Returns the authorization code on success, or throws on failure.
  */
-export function validateCallback(params: CallbackParams, redirectUri: string): string {
+export function validateCallback(params: CallbackParams): string {
   // Check for error response
   if (params.error) {
-    cleanupUrl(redirectUri);
+    cleanupUrl();
     throw new OAuthError(`OAuth error: ${params.error} - ${params.error_description || ''}`);
   }
 
   // State must be present
   if (!params.state) {
     clearAllAuthData();
-    cleanupUrl(redirectUri);
+    cleanupUrl();
     throw new OAuthError('Missing state parameter — possible CSRF attack');
   }
 
@@ -134,7 +134,7 @@ export function validateCallback(params: CallbackParams, redirectUri: string): s
   const storedToken = getCSRFToken();
   if (!storedToken || storedToken !== params.state) {
     clearAllAuthData();
-    cleanupUrl(redirectUri);
+    cleanupUrl();
     throw new OAuthError('CSRF token mismatch — possible CSRF attack');
   }
 
@@ -234,7 +234,7 @@ export async function handleOAuthCallback(
   config: AuthConfig
 ): Promise<AuthInfo> {
   const params = parseCallbackParams(callbackUrl);
-  const code = validateCallback(params, config.redirectUri);
+  const code = validateCallback(params);
 
   const codeVerifier = getCodeVerifier();
   if (!codeVerifier) {
@@ -248,14 +248,14 @@ export async function handleOAuthCallback(
     codeVerifier,
   });
 
-  cleanupUrl(config.redirectUri);
+  cleanupUrl();
   return authInfo;
 }
 
 /**
  * Clean OAuth parameters from the URL using history.replaceState.
  */
-export function cleanupUrl(baseUrl: string): void {
+export function cleanupUrl(): void {
   if (typeof window === 'undefined') return;
 
   const url = new URL(window.location.href);

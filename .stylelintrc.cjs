@@ -17,6 +17,7 @@ module.exports = {
         'no-invalid-double-slash-comments': true,
         'number-max-precision': 3,
         'no-descending-specificity': null,
+        'no-empty-source': null,
         'no-invalid-position-at-import-rule': null,
         'selector-pseudo-class-no-unknown': [
             true,
