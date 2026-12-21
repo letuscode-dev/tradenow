@@ -1,0 +1,16 @@
+# Dependencies and generated build output
+node_modules/
+dist/
+out/
+coverage/
+.vercel/
+
+# Local environment configuration. Commit the template only.
+.env*
+!.env.example
+
+# Tooling and operating-system files
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
