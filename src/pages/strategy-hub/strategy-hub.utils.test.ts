@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { createStrategyXml, TStrategyParameters } from './strategy-hub.utils';
+import { createStrategyXml, getDigitDistribution, TStrategyParameters } from './strategy-hub.utils';
 
 const strategy_xml_path = path.join(__dirname, 'strategies', 'last-digit-frequency-analyzer.xml');
 const source_xml = fs.readFileSync(strategy_xml_path, 'utf8');
@@ -78,5 +78,29 @@ describe('Last Digit Frequency Analyzer strategy XML', () => {
         expect(xml.querySelector('field[name="TRADETYPE_LIST"]')?.textContent).toBe('overunder');
         expect(xml.querySelectorAll('block[type="lastDigitList"]')).toHaveLength(1);
         expect(xml.querySelectorAll('block[type="purchase"]')).toHaveLength(2);
+    });
+});
+
+describe('getDigitDistribution', () => {
+    it('calculates each digit percentage and retains the latest tick digit', () => {
+        const { distribution, latest_digit, sample_size } = getDigitDistribution(
+            ['100.10', '100.11', '100.12', '100.12', '100.19'],
+            2
+        );
+
+        expect(sample_size).toBe(5);
+        expect(latest_digit).toBe(9);
+        expect(distribution[0]).toEqual({ count: 1, digit: 0, percentage: 20 });
+        expect(distribution[1]).toEqual({ count: 1, digit: 1, percentage: 20 });
+        expect(distribution[2]).toEqual({ count: 2, digit: 2, percentage: 40 });
+        expect(distribution[9]).toEqual({ count: 1, digit: 9, percentage: 20 });
+    });
+
+    it('uses the supplied pip size so trailing zero digits are included', () => {
+        const { distribution, latest_digit } = getDigitDistribution([15.2, 15.25], 2);
+
+        expect(distribution[0]).toEqual({ count: 1, digit: 0, percentage: 50 });
+        expect(distribution[5]).toEqual({ count: 1, digit: 5, percentage: 50 });
+        expect(latest_digit).toBe(5);
     });
 });

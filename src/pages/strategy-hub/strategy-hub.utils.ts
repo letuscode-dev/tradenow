@@ -8,6 +8,47 @@ export type TStrategyParameters = {
     profit_threshold: string;
 };
 
+export type TDigitDistribution = {
+    count: number;
+    digit: number;
+    percentage: number;
+};
+
+export const getDigitDistribution = (prices: Array<number | string>, pip_size?: number) => {
+    const counts = Array.from({ length: 10 }, () => 0);
+
+    prices.forEach(price => {
+        const formatted_price =
+            typeof pip_size === 'number' && Number.isFinite(Number(price))
+                ? Number(price).toFixed(pip_size)
+                : String(price);
+        const last_digit = Number(formatted_price[formatted_price.length - 1]);
+
+        if (Number.isInteger(last_digit) && last_digit >= 0 && last_digit <= 9) {
+            counts[last_digit] += 1;
+        }
+    });
+
+    const sample_size = counts.reduce((total, count) => total + count, 0);
+    const distribution: TDigitDistribution[] = counts.map((count, digit) => ({
+        count,
+        digit,
+        percentage: sample_size ? Number(((count / sample_size) * 100).toFixed(1)) : 0,
+    }));
+    const latest_price = prices[prices.length - 1];
+    const formatted_latest_price =
+        typeof pip_size === 'number' && Number.isFinite(Number(latest_price))
+            ? Number(latest_price).toFixed(pip_size)
+            : String(latest_price ?? '');
+    const latest_digit = Number(formatted_latest_price[formatted_latest_price.length - 1]);
+
+    return {
+        distribution,
+        latest_digit: Number.isInteger(latest_digit) && latest_digit >= 0 && latest_digit <= 9 ? latest_digit : null,
+        sample_size,
+    };
+};
+
 const getVariableSet = (xml: Document, variable_name: string) => {
     const initialization = xml.querySelector('statement[name="INITIALIZATION"]');
     if (!initialization) return null;

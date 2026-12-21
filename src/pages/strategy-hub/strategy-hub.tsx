@@ -1,10 +1,17 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
 import { load, save_types } from '@/external/bot-skeleton';
+import { api_base } from '@/external/bot-skeleton/services/api/api-base';
 import { useStore } from '@/hooks/useStore';
 import { Localize } from '@deriv-com/translations';
 import { MARKETS, STRATEGIES, TStrategy } from './strategy-hub.data';
-import { createStrategyXml, hasValidStrategyParameters, TStrategyParameters } from './strategy-hub.utils';
+import {
+    createStrategyXml,
+    getDigitDistribution,
+    hasValidStrategyParameters,
+    TDigitDistribution,
+    TStrategyParameters,
+} from './strategy-hub.utils';
 import './strategy-hub.scss';
 
 type TParameterInputProps = {
@@ -32,13 +39,133 @@ const ParameterInput = ({ id, label, max, min = '0.01', onChange, step = '0.01',
     </label>
 );
 
+type TTickHistoryResponse = {
+    history?: {
+        prices?: Array<number | string>;
+    };
+};
+
+const EMPTY_DIGIT_DISTRIBUTION: TDigitDistribution[] = Array.from({ length: 10 }, (_, digit) => ({
+    count: 0,
+    digit,
+    percentage: 0,
+}));
+
+type TDigitDistributionProps = {
+    distribution: TDigitDistribution[];
+    is_loading: boolean;
+    latest_digit: number | null;
+    sample_size: number;
+};
+
+const DigitDistribution = ({ distribution, is_loading, latest_digit, sample_size }: TDigitDistributionProps) => {
+    const highest_percentage = Math.max(...distribution.map(({ percentage }) => percentage), 0);
+    const lowest_percentage = Math.min(...distribution.map(({ percentage }) => percentage));
+
+    return (
+        <section aria-busy={is_loading} aria-label='Digit distribution' className='strategy-hub__digit-distribution'>
+            <div className='strategy-hub__digit-distribution-header'>
+                <span>
+                    <Localize i18n_default_text='Digit distribution' />
+                </span>
+                {is_loading ? (
+                    <span>
+                        <Localize i18n_default_text='Updating live ticks' />
+                    </span>
+                ) : (
+                    <span>
+                        <Localize i18n_default_text='Last {{count}} ticks' values={{ count: sample_size || '1,000' }} />
+                    </span>
+                )}
+            </div>
+            <div className='strategy-hub__digit-distribution-chart'>
+                {distribution.map(({ digit, percentage }) => {
+                    const is_highest = sample_size > 0 && percentage === highest_percentage && highest_percentage > 0;
+                    const is_lowest = sample_size > 0 && percentage === lowest_percentage && lowest_percentage > 0;
+                    const bar_height = sample_size > 0 ? Math.max((percentage / highest_percentage) * 100, 14) : 14;
+                    const bar_class_name = [
+                        'strategy-hub__digit-bar',
+                        is_highest && 'strategy-hub__digit-bar--highest',
+                        is_lowest && 'strategy-hub__digit-bar--lowest',
+                    ]
+                        .filter(Boolean)
+                        .join(' ');
+
+                    return (
+                        <div className='strategy-hub__digit-column' key={digit}>
+                            <span className='strategy-hub__digit-percentage'>
+                                {sample_size ? `${percentage.toFixed(1)}%` : '—'}
+                            </span>
+                            <span className='strategy-hub__digit-track'>
+                                <span className={bar_class_name} style={{ height: `${bar_height}%` }} />
+                            </span>
+                            <span
+                                className={`strategy-hub__digit-label${latest_digit === digit ? ' strategy-hub__digit-label--latest' : ''}`}
+                            >
+                                {digit}
+                            </span>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+};
+
 const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     const { run_panel } = useStore();
     const { is_running, onRunButtonClick, setActiveTabIndex } = run_panel;
     const [is_expanded, setIsExpanded] = React.useState(false);
     const [is_submitting, setIsSubmitting] = React.useState(false);
     const [parameters, setParameters] = React.useState<TStrategyParameters>(strategy.parameters);
+    const [digit_distribution, setDigitDistribution] = React.useState<TDigitDistribution[]>(EMPTY_DIGIT_DISTRIBUTION);
+    const [latest_digit, setLatestDigit] = React.useState<number | null>(null);
+    const [sample_size, setSampleSize] = React.useState(0);
+    const [is_distribution_loading, setIsDistributionLoading] = React.useState(false);
     const can_run = hasValidStrategyParameters(parameters) && !is_submitting && !is_running;
+
+    React.useEffect(() => {
+        let is_cancelled = false;
+
+        if (!is_expanded) return undefined;
+
+        const api = api_base.api as unknown as {
+            send: (payload: Record<string, number | string>) => Promise<TTickHistoryResponse>;
+        } | null;
+
+        if (!api) return undefined;
+
+        const load_distribution = async () => {
+            setIsDistributionLoading(true);
+
+            try {
+                const response = await api.send({
+                    count: 1000,
+                    end: 'latest',
+                    style: 'ticks',
+                    ticks_history: parameters.market,
+                });
+                const pip_size = (api_base.pip_sizes as Record<string, number>)[parameters.market];
+                const analysis = getDigitDistribution(response.history?.prices ?? [], pip_size);
+
+                if (!is_cancelled) {
+                    setDigitDistribution(analysis.distribution);
+                    setLatestDigit(analysis.latest_digit);
+                    setSampleSize(analysis.sample_size);
+                }
+            } catch (error) {
+                console.error('Unable to load digit distribution from Strategy Hub.', error);
+            } finally {
+                if (!is_cancelled) setIsDistributionLoading(false);
+            }
+        };
+
+        void load_distribution();
+
+        return () => {
+            is_cancelled = true;
+        };
+    }, [is_expanded, parameters.market]);
 
     const onParameterChange = (key: keyof TStrategyParameters, value: string) => {
         setParameters(current_parameters => ({ ...current_parameters, [key]: value }));
@@ -129,15 +256,21 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         <Localize i18n_default_text='Back to strategies' />
                     </button>
                     <div className='strategy-hub__parameters-title'>
-                        <div>
+                        <div className='strategy-hub__parameters-summary'>
                             <span className='strategy-hub__section-label'>
                                 <Localize i18n_default_text='Trading parameters' />
                             </span>
+                            <span className='strategy-hub__strategy-status'>
+                                <span aria-hidden='true' className='strategy-hub__status-dot' />
+                                <Localize i18n_default_text='Rule set preserved' />
+                            </span>
                         </div>
-                        <span className='strategy-hub__strategy-status'>
-                            <span aria-hidden='true' className='strategy-hub__status-dot' />
-                            <Localize i18n_default_text='Rule set preserved' />
-                        </span>
+                        <DigitDistribution
+                            distribution={digit_distribution}
+                            is_loading={is_distribution_loading}
+                            latest_digit={latest_digit}
+                            sample_size={sample_size}
+                        />
                     </div>
                 </div>
             </div>
