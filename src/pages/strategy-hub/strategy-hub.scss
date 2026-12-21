@@ -50,6 +50,14 @@
         max-width: 72rem;
     }
 
+    &__strategy-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(28rem, 34rem);
+        align-items: start;
+        gap: 1.6rem;
+        max-width: 104rem;
+    }
+
     &__card {
         overflow: hidden;
         border: 1px solid var(--border-normal);
@@ -176,12 +184,13 @@
     }
 
     &__parameters {
+        min-width: 0;
         border-top: 1px solid var(--border-normal);
         padding: 2rem;
         background: var(--general-main-1);
 
         &--expanded {
-            max-width: 68rem;
+            max-width: none;
             margin: 0;
             border: 1px solid var(--border-normal);
             border-radius: 1.6rem;
@@ -195,40 +204,24 @@
         border-bottom: 1px solid var(--border-normal);
         padding: 2rem;
         background: linear-gradient(115deg, rgb(27 117 240 / 8%), rgb(255 255 255 / 0%));
-
-        p {
-            margin: 0.4rem 0 0;
-            color: var(--text-less-prominent);
-            font-size: 1.4rem;
-            line-height: 1.45;
-        }
-
-        h2 {
-            margin: 0.4rem 0 0;
-            color: var(--text-prominent);
-            font-size: 2rem;
-            line-height: 1.25;
-        }
-    }
-
-    &__parameters-title {
-        display: grid;
-        align-items: stretch;
-        grid-template-columns: minmax(17rem, 1fr) minmax(0, 2.4fr);
-        gap: 1.6rem;
     }
 
     &__parameters-summary {
         display: flex;
-        flex-direction: column;
-        align-items: start;
+        align-items: center;
         justify-content: space-between;
         box-sizing: border-box;
-        min-height: 100%;
+        gap: 1.2rem;
         border: 1px solid var(--border-normal);
         border-radius: 1rem;
         padding: 1rem 1.2rem;
         background: var(--general-section-1);
+    }
+
+    &__distribution-panel {
+        position: sticky;
+        top: 0;
+        min-width: 0;
     }
 
     &__back-button {
@@ -280,7 +273,6 @@
 
     &__digit-distribution {
         box-sizing: border-box;
-        height: 100%;
         min-width: 0;
         border: 1px solid var(--border-normal);
         border-radius: 1rem;
@@ -644,8 +636,12 @@
             min-height: 9.6rem;
         }
 
-        &__parameters-title {
+        &__strategy-layout {
             grid-template-columns: 1fr;
+        }
+
+        &__distribution-panel {
+            position: static;
         }
 
         &__actions {

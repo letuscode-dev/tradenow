@@ -292,18 +292,18 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     }
 
     return (
-        <section
-            aria-label={`${strategy.name} trading parameters`}
-            className='strategy-hub__parameters strategy-hub__parameters--expanded'
-            id={`strategy-settings-${strategy.id}`}
-        >
-            <div className='strategy-hub__parameters-header'>
-                <div>
-                    <button className='strategy-hub__back-button' onClick={() => setIsExpanded(false)} type='button'>
-                        <span aria-hidden='true'>←</span>
-                        <Localize i18n_default_text='Back to strategies' />
-                    </button>
-                    <div className='strategy-hub__parameters-title'>
+        <div className='strategy-hub__strategy-layout'>
+            <section
+                aria-label={`${strategy.name} trading parameters`}
+                className='strategy-hub__parameters strategy-hub__parameters--expanded'
+                id={`strategy-settings-${strategy.id}`}
+            >
+                <div className='strategy-hub__parameters-header'>
+                    <div>
+                        <button className='strategy-hub__back-button' onClick={() => setIsExpanded(false)} type='button'>
+                            <span aria-hidden='true'>←</span>
+                            <Localize i18n_default_text='Back to strategies' />
+                        </button>
                         <div className='strategy-hub__parameters-summary'>
                             <span className='strategy-hub__section-label'>
                                 <Localize i18n_default_text='Trading parameters' />
@@ -313,18 +313,9 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                                 <Localize i18n_default_text='Rule set preserved' />
                             </span>
                         </div>
-                        <DigitDistribution
-                            distribution={digit_distribution}
-                            has_error={has_distribution_error}
-                            is_loading={is_distribution_loading}
-                            latest_digit={latest_digit}
-                            onRefresh={onRefreshDistribution}
-                            sample_size={sample_size}
-                        />
                     </div>
                 </div>
-            </div>
-            <div className='strategy-hub__settings-sections'>
+                <div className='strategy-hub__settings-sections'>
                 <section className='strategy-hub__settings-section' aria-labelledby={`strategy-setup-${strategy.id}`}>
                     <div className='strategy-hub__settings-section-header'>
                         <span aria-hidden='true'>01</span>
@@ -416,42 +407,53 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         />
                     </div>
                 </section>
-            </div>
-            <div className='strategy-hub__strategy-notes'>
-                <div className='strategy-hub__rule-note'>
-                    <span aria-hidden='true' className='strategy-hub__note-icon'>✓</span>
-                    <div>
+                </div>
+                <div className='strategy-hub__strategy-notes'>
+                    <div className='strategy-hub__rule-note'>
+                        <span aria-hidden='true' className='strategy-hub__note-icon'>✓</span>
+                        <div>
+                            <strong>
+                                <Localize i18n_default_text='Original strategy logic is protected' />
+                            </strong>
+                            <p>
+                                <Localize i18n_default_text='The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
+                            </p>
+                        </div>
+                    </div>
+                    <p className='strategy-hub__activity-note'>
+                        <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
+                    </p>
+                </div>
+                <div className='strategy-hub__actions'>
+                    <div className='strategy-hub__actions-copy'>
                         <strong>
-                            <Localize i18n_default_text='Original strategy logic is protected' />
+                            <Localize i18n_default_text='Ready to trade?' />
                         </strong>
-                        <p>
-                            <Localize i18n_default_text='The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
-                        </p>
+                        <span>
+                            <Localize i18n_default_text='Your live activity will stay in Strategy Hub.' />
+                        </span>
+                    </div>
+                    <div className='strategy-hub__action-buttons'>
+                        <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
+                            <Localize i18n_default_text='Reset' />
+                        </button>
+                        <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
+                            <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
+                        </button>
                     </div>
                 </div>
-                <p className='strategy-hub__activity-note'>
-                    <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
-                </p>
-            </div>
-            <div className='strategy-hub__actions'>
-                <div className='strategy-hub__actions-copy'>
-                    <strong>
-                        <Localize i18n_default_text='Ready to trade?' />
-                    </strong>
-                    <span>
-                        <Localize i18n_default_text='Your live activity will stay in Strategy Hub.' />
-                    </span>
-                </div>
-                <div className='strategy-hub__action-buttons'>
-                    <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
-                        <Localize i18n_default_text='Reset' />
-                    </button>
-                    <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
-                        <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
-                    </button>
-                </div>
-            </div>
-        </section>
+            </section>
+            <aside className='strategy-hub__distribution-panel'>
+                <DigitDistribution
+                    distribution={digit_distribution}
+                    has_error={has_distribution_error}
+                    is_loading={is_distribution_loading}
+                    latest_digit={latest_digit}
+                    onRefresh={onRefreshDistribution}
+                    sample_size={sample_size}
+                />
+            </aside>
+        </div>
     );
 });
 
