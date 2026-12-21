@@ -1,0 +1,372 @@
+@use 'components/shared/styles/mixins' as *;
+
+.strategy-hub {
+    min-height: 100%;
+    padding: 3.2rem;
+    background:
+        radial-gradient(circle at 85% 5%, rgb(95 72 255 / 12%), transparent 28rem),
+        var(--general-main-1);
+    color: var(--text-prominent);
+
+    &__header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 2.4rem;
+        max-width: 112rem;
+        margin: 0 auto 2.4rem;
+
+        h1 {
+            margin: 0.4rem 0 0;
+            font-size: 2.8rem;
+            line-height: 1.25;
+        }
+
+        p {
+            max-width: 42rem;
+            margin: 0;
+            color: var(--text-less-prominent);
+            font-size: 1.5rem;
+            line-height: 1.5;
+        }
+    }
+
+    &__eyebrow,
+    &__section-label,
+    &__field > span {
+        color: var(--brand-red-coral);
+        font-size: 1.2rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+    }
+
+    &__cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(30rem, 52rem));
+        justify-content: center;
+        gap: 2.4rem;
+        max-width: 112rem;
+        margin: 0 auto;
+    }
+
+    &__card {
+        overflow: hidden;
+        border: 1px solid var(--border-normal);
+        border-radius: 2.4rem;
+        background: var(--general-section-1);
+        box-shadow: 0 1.2rem 3.2rem rgb(31 45 61 / 8%);
+    }
+
+    &__visual {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: end;
+        min-height: 21rem;
+        padding: 2.4rem;
+        overflow: hidden;
+        background:
+            linear-gradient(125deg, rgb(6 18 37 / 96%), rgb(16 92 106 / 82%)),
+            linear-gradient(90deg, #071526, #167a86);
+        color: #fff;
+
+        &:before,
+        &:after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        &:before {
+            top: -12rem;
+            right: -6rem;
+            width: 28rem;
+            height: 28rem;
+            border: 2rem solid rgb(111 249 226 / 18%);
+        }
+
+        &:after {
+            right: 4rem;
+            bottom: -7rem;
+            width: 15rem;
+            height: 15rem;
+            border: 1rem solid rgb(83 123 255 / 24%);
+        }
+
+        strong {
+            position: relative;
+            z-index: 1;
+            max-width: 32rem;
+            margin-top: 0.5rem;
+            font-size: 3.2rem;
+            letter-spacing: 0.02em;
+            line-height: 1;
+        }
+
+        .strategy-hub__eyebrow {
+            position: relative;
+            z-index: 1;
+            color: rgb(255 255 255 / 76%);
+        }
+    }
+
+    &__live-badge,
+    &__strategy-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: fit-content;
+        border-radius: 10rem;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    &__live-badge {
+        position: absolute;
+        top: 1.6rem;
+        right: 1.6rem;
+        z-index: 1;
+        padding: 0.7rem 1.1rem;
+        background: #00a854;
+    }
+
+    &__digits {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.6rem;
+
+        span {
+            display: grid;
+            width: 3.5rem;
+            height: 3.5rem;
+            border: 1px solid rgb(255 255 255 / 38%);
+            border-radius: 0.7rem;
+            background: rgb(8 27 46 / 66%);
+            place-items: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        &--active {
+            border-color: #5df5c6 !important;
+            background: #0cbb71 !important;
+            box-shadow: 0 0 1.4rem rgb(93 245 198 / 65%);
+        }
+    }
+
+    &__card-content {
+        padding: 2.4rem;
+
+        h2 {
+            margin: 0;
+            color: var(--text-prominent);
+            font-size: 2.4rem;
+            line-height: 1.25;
+        }
+
+        p {
+            min-height: 5rem;
+            margin: 1.2rem 0 2.4rem;
+            color: var(--text-less-prominent);
+            font-size: 1.6rem;
+            line-height: 1.5;
+        }
+    }
+
+    &__load-button,
+    &__run-button,
+    &__reset-button {
+        border: 0;
+        border-radius: 1.2rem;
+        cursor: pointer;
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        transition: filter 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+
+        &:hover:not(:disabled) {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--brand-red-coral);
+            outline-offset: 3px;
+        }
+    }
+
+    &__load-button {
+        width: 100%;
+        min-height: 5.6rem;
+        padding: 1.2rem 2rem;
+        background: linear-gradient(100deg, #5573fa, #ad46e8);
+        color: #fff;
+        text-transform: uppercase;
+    }
+
+    &__parameters {
+        border-top: 1px solid var(--border-normal);
+        padding: 2.4rem;
+        background: var(--general-main-1);
+    }
+
+    &__parameters-header {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 1.6rem;
+        margin-bottom: 2rem;
+
+        p {
+            margin: 0.4rem 0 0;
+            color: var(--text-less-prominent);
+            font-size: 1.4rem;
+            line-height: 1.45;
+        }
+    }
+
+    &__strategy-status {
+        flex: none;
+        padding: 0.7rem 0.9rem;
+        background: rgb(0 168 84 / 12%);
+        color: #007c3d;
+        white-space: nowrap;
+    }
+
+    &__settings-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.6rem;
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+
+        &--full {
+            grid-column: 1 / -1;
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            height: 4.8rem;
+            border: 1px solid var(--border-normal);
+            border-inline-start: 0.5rem solid #1b75f0;
+            border-radius: 1rem;
+            padding: 0 1.2rem;
+            background: var(--general-section-1);
+            color: var(--text-prominent);
+            font-size: 1.6rem;
+
+            &:focus {
+                border-color: var(--brand-red-coral);
+                border-inline-start-color: var(--brand-red-coral);
+                outline: 0;
+            }
+
+            &[readonly] {
+                border-inline-start-color: #ffad1f;
+                color: var(--text-less-prominent);
+                cursor: default;
+            }
+        }
+    }
+
+    &__rule-note {
+        margin: 1.6rem 0 2.4rem;
+        color: var(--text-less-prominent);
+        font-size: 1.3rem;
+        line-height: 1.5;
+    }
+
+    &__actions {
+        display: flex;
+        gap: 1.2rem;
+    }
+
+    &__run-button,
+    &__reset-button {
+        min-height: 5.2rem;
+        padding: 1.2rem 2rem;
+    }
+
+    &__run-button {
+        flex: 1;
+        background: linear-gradient(100deg, #fa3838, #c40027);
+        box-shadow: 0 0.9rem 1.6rem rgb(196 0 39 / 20%);
+        color: #fff;
+        text-transform: uppercase;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+    }
+
+    &__reset-button {
+        border: 1px solid var(--border-normal);
+        background: var(--general-section-1);
+        color: var(--text-prominent);
+    }
+
+    @include mobile-or-tablet-screen {
+        min-height: calc(100vh - 11rem);
+        padding: 2.4rem 1.6rem 3.2rem;
+
+        &__header {
+            align-items: start;
+            flex-direction: column;
+            gap: 1.2rem;
+
+            h1 {
+                font-size: 2.4rem;
+            }
+        }
+
+        &__cards {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        &__visual {
+            min-height: 18rem;
+        }
+
+        &__parameters-header,
+        &__actions {
+            flex-direction: column;
+        }
+
+        &__strategy-status,
+        &__run-button,
+        &__reset-button {
+            width: 100%;
+        }
+    }
+
+    @include mobile-screen {
+        &__card {
+            border-radius: 1.6rem;
+        }
+
+        &__card-content,
+        &__parameters {
+            padding: 2rem 1.6rem;
+        }
+
+        &__visual strong {
+            font-size: 2.7rem;
+        }
+
+        &__settings-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+}

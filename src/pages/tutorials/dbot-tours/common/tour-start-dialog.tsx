@@ -62,7 +62,7 @@ const TourStartDialog = observer(() => {
                         <div className='dc-dialog__content__description__text'>
                             <Localize
                                 key={0}
-                                i18n_default_text={'Note: You can find this tutorial in the <0>Tutorials</0> tab.'}
+                                i18n_default_text={'Note: Explore live strategies in the <0>Strategy Hub</0> tab.'}
                                 components={[<strong key={0} />]}
                             />
                         </div>

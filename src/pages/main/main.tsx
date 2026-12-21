@@ -45,6 +45,7 @@ import RunStrategy from '../dashboard/run-strategy';
 import './main.scss';
 
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
+const StrategyHub = lazy(() => import('../strategy-hub'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
@@ -128,7 +129,7 @@ const AppWrapper = observer(() => {
         const tab_index = hash.indexOf(String(tab_value));
 
         // Keep existing tutorial URLs working after the tab was renamed.
-        return tab_index === -1 && tab_value === 'tutorial' ? DBOT_TABS.TUTORIAL : tab_index;
+        return tab_index === -1 && tab_value === 'tutorial' ? DBOT_TABS.STRATEGY_HUB : tab_index;
     };
     const active_hash_tab = GetHashedValue(active_tab);
 
@@ -146,7 +147,7 @@ const AppWrapper = observer(() => {
 
     React.useEffect(() => {
         const el_dashboard = document.getElementById('id-dbot-dashboard');
-        const el_tutorial = document.getElementById('id-tutorials');
+        const el_strategy_hub = document.getElementById('id-strategy-hub');
 
         const observer_dashboard = new window.IntersectionObserver(
             ([entry]) => {
@@ -162,7 +163,7 @@ const AppWrapper = observer(() => {
             }
         );
 
-        const observer_tutorial = new window.IntersectionObserver(
+        const observer_strategy_hub = new window.IntersectionObserver(
             ([entry]) => {
                 if (entry.isIntersecting) {
                     setRightTabShadow(false);
@@ -176,7 +177,7 @@ const AppWrapper = observer(() => {
             }
         );
         observer_dashboard.observe(el_dashboard);
-        observer_tutorial.observe(el_tutorial);
+        observer_strategy_hub.observe(el_strategy_hub);
     });
 
     React.useEffect(() => {
@@ -429,8 +430,14 @@ const AppWrapper = observer(() => {
                                         <Localize i18n_default_text='Strategy Hub' />
                                     </>
                                 }
-                                id='id-tutorials'
-                            />
+                                id='id-strategy-hub'
+                            >
+                                <Suspense
+                                    fallback={<ChunkLoader message={localize('Please wait, loading Strategy Hub...')} />}
+                                >
+                                    <StrategyHub />
+                                </Suspense>
+                            </div>
                         </Tabs>
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}
                     </div>

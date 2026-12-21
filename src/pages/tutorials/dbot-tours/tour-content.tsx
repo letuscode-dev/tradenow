@@ -62,17 +62,16 @@ export const DBOT_ONBOARDING = [
         disableOverlay: false,
     },
     {
-        target: '#id-tutorials',
+        target: '#id-strategy-hub',
         content: (
             <TourSteps
-                label={<Localize i18n_default_text='Learn more with our tutorials' />}
+                label={<Localize i18n_default_text='Explore Strategy Hub' />}
                 content={[
                     <Localize
-                        key='explore tutorials'
-                        i18n_default_text='Explore the video guides and FAQs to build your bot in the tutorials tab.'
+                        key='explore-strategy-hub'
+                        i18n_default_text='Explore ready-to-run strategies in Strategy Hub.'
                     />,
                 ]}
-                media={'/assets/videos/dbot-onboarding-tour-step-3.mp4'}
                 step_index={3}
             />
         ),
@@ -136,13 +135,13 @@ export const DBOT_ONBOARDING = [
         disableOverlay: false,
     },
     {
-        target: '#id-tutorials',
+        target: '#id-strategy-hub',
         content: (
             <TourSteps
                 label={<Localize i18n_default_text='Want to retake the tour?' />}
                 content={[
-                    <Text key={`${0}-id-tutorials`} as='p'>
-                        <Localize i18n_default_text='Head to the Tutorials tab to do so.' />
+                    <Text key={`${0}-id-strategy-hub`} as='p'>
+                        <Localize i18n_default_text='Head to Strategy Hub to explore ready-to-run strategies.' />
                     </Text>,
                 ]}
                 step_index={7}
@@ -522,16 +521,15 @@ export const DBOT_ONBOARDING_MOBILE: TMobileTourConfig[] = [
         tour_step_key: 3,
     },
     {
-        header: <Localize i18n_default_text='Learn more with our tutorials' />,
+        header: <Localize i18n_default_text='Explore Strategy Hub' />,
         content: [
-            <span key='learn-more-with-our-tutorials-wrapper'>
+            <span key='explore-strategy-hub-wrapper'>
                 <Localize
-                    key='learn-more-with-our-tutorials'
-                    i18n_default_text='Explore the video guides and FAQs to build your bot in the tutorials tab.'
+                    key='explore-strategy-hub'
+                    i18n_default_text='Explore ready-to-run strategies in Strategy Hub.'
                 />
             </span>,
         ],
-        media: '/assets/videos/dbot-mobile-onboarding-step-3.mp4',
         tour_step_key: 4,
     },
     {
@@ -576,10 +574,12 @@ export const DBOT_ONBOARDING_MOBILE: TMobileTourConfig[] = [
     },
     {
         header: <Localize i18n_default_text='Want to retake the tour?' />,
-        img: getImageLocation('dbot-mobile-onboarding-step-7.png'),
         content: [
             <span key='want-to-retake-the-tour-wrapper'>
-                <Localize key='want-to-retake-the-tour' i18n_default_text='Head to the Tutorials tab to do so.' />
+                <Localize
+                    key='explore-strategy-hub'
+                    i18n_default_text='Head to Strategy Hub to explore ready-to-run strategies.'
+                />
             </span>,
         ],
         tour_step_key: 8,
