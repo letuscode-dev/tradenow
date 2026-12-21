@@ -4,7 +4,7 @@ import { load, save_types } from '@/external/bot-skeleton';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { useStore } from '@/hooks/useStore';
 import { Localize } from '@deriv-com/translations';
-import { STRATEGIES, TStrategy } from './strategy-hub.data';
+import { MARKETS, STRATEGIES, TStrategy } from './strategy-hub.data';
 import { createStrategyXml, hasValidStrategyParameters, TStrategyParameters } from './strategy-hub.utils';
 import './strategy-hub.scss';
 
@@ -80,11 +80,12 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
         }
     };
 
-    return (
+    if (!is_expanded) {
+        return (
         <article className='strategy-hub__card' data-testid={`strategy-card-${strategy.id}`}>
             <div className='strategy-hub__visual' aria-hidden='true'>
                 <span className='strategy-hub__live-badge'>LIVE</span>
-                <span className='strategy-hub__eyebrow'>LAST DIGIT STRATEGY</span>
+                <span className='strategy-hub__eyebrow'>LAST DIGIT FREQUENCY</span>
                 <strong>{strategy.name}</strong>
                 <div className='strategy-hub__digits'>
                     <span>4</span>
@@ -102,99 +103,114 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                     aria-controls={`strategy-settings-${strategy.id}`}
                     aria-expanded={is_expanded}
                     className='strategy-hub__load-button'
-                    onClick={() => setIsExpanded(value => !value)}
+                    onClick={() => setIsExpanded(true)}
                     type='button'
                 >
-                    <Localize i18n_default_text={is_expanded ? 'Hide trading parameters' : 'Load live bot'} />
+                    <Localize i18n_default_text='Load live bot' />
                 </button>
             </div>
-            {is_expanded && (
-                <section
-                    aria-label={`${strategy.name} trading parameters`}
-                    className='strategy-hub__parameters'
-                    id={`strategy-settings-${strategy.id}`}
-                >
-                    <div className='strategy-hub__parameters-header'>
-                        <div>
-                            <span className='strategy-hub__section-label'>
-                                <Localize i18n_default_text='Trading parameters' />
-                            </span>
-                            <p>
-                                <Localize i18n_default_text='Adjust the starting values before you run the supplied bot.' />
-                            </p>
-                        </div>
-                        <span className='strategy-hub__strategy-status'>
-                            <Localize i18n_default_text='Rule set preserved' />
-                        </span>
-                    </div>
-                    <div className='strategy-hub__settings-grid'>
-                        <label className='strategy-hub__field strategy-hub__field--full'>
-                            <span>
-                                <Localize i18n_default_text='Market' />
-                            </span>
-                            <input readOnly value='Volatility 15 (1s) Index' />
-                        </label>
-                        <label className='strategy-hub__field'>
-                            <span>
-                                <Localize i18n_default_text='Duration (ticks)' />
-                            </span>
-                            <input readOnly value='1' />
-                        </label>
-                        <label className='strategy-hub__field'>
-                            <span>
-                                <Localize i18n_default_text='Number of runs' />
-                            </span>
-                            <input readOnly value='Unlimited' />
-                        </label>
-                        <ParameterInput
-                            id='initial_stake'
-                            label='Initial stake'
-                            onChange={onParameterChange}
-                            value={parameters.initial_stake}
-                        />
-                        <ParameterInput
-                            id='payout_percentage'
-                            label='Payout %'
-                            max='100'
-                            min='1'
-                            onChange={onParameterChange}
-                            step='1'
-                            value={parameters.payout_percentage}
-                        />
-                        <ParameterInput
-                            id='max_consecutive_losses'
-                            label='Stop loss (consecutive losses)'
-                            min='1'
-                            onChange={onParameterChange}
-                            step='1'
-                            value={parameters.max_consecutive_losses}
-                        />
-                        <ParameterInput
-                            id='profit_threshold'
-                            label='Take profit'
-                            onChange={onParameterChange}
-                            value={parameters.profit_threshold}
-                        />
-                    </div>
-                    <p className='strategy-hub__rule-note'>
-                        <Localize i18n_default_text='The bot keeps its original 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
-                    </p>
-                    <div className='strategy-hub__actions'>
-                        <button
-                            className='strategy-hub__run-button'
-                            disabled={!can_run}
-                            onClick={onRunBot}
-                            type='button'
-                        >
-                            <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
-                        </button>
-                        <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
-                            <Localize i18n_default_text='Reset to bot settings' />
-                        </button>
-                    </div>
-                </section>
-            )}
         </article>
+        );
+    }
+
+    return (
+        <section
+            aria-label={`${strategy.name} trading parameters`}
+            className='strategy-hub__parameters strategy-hub__parameters--expanded'
+            id={`strategy-settings-${strategy.id}`}
+        >
+            <div className='strategy-hub__parameters-header'>
+                <div>
+                    <button className='strategy-hub__back-button' onClick={() => setIsExpanded(false)} type='button'>
+                        <Localize i18n_default_text='Back to strategies' />
+                    </button>
+                    <span className='strategy-hub__section-label'>
+                        <Localize i18n_default_text='Trading parameters' />
+                    </span>
+                    <h2>{strategy.name}</h2>
+                    <p>
+                        <Localize i18n_default_text='Configure the bot before you run it live.' />
+                    </p>
+                </div>
+                <span className='strategy-hub__strategy-status'>
+                    <Localize i18n_default_text='Rule set preserved' />
+                </span>
+            </div>
+            <div className='strategy-hub__settings-grid'>
+                <label className='strategy-hub__field strategy-hub__field--full' htmlFor='strategy-hub-market'>
+                    <span>
+                        <Localize i18n_default_text='Market' />
+                    </span>
+                    <select
+                        id='strategy-hub-market'
+                        onChange={event => onParameterChange('market', event.target.value)}
+                        value={parameters.market}
+                    >
+                        {MARKETS.map(market => (
+                            <option key={market.value} value={market.value}>
+                                {market.label}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <ParameterInput
+                    id='duration'
+                    label='Duration (ticks)'
+                    min='1'
+                    onChange={onParameterChange}
+                    step='1'
+                    value={parameters.duration}
+                />
+                <ParameterInput
+                    id='number_of_runs'
+                    label='Number of runs (blank for unlimited)'
+                    min='1'
+                    onChange={onParameterChange}
+                    step='1'
+                    value={parameters.number_of_runs}
+                />
+                <ParameterInput
+                    id='initial_stake'
+                    label='Initial stake'
+                    onChange={onParameterChange}
+                    value={parameters.initial_stake}
+                />
+                <ParameterInput
+                    id='payout_percentage'
+                    label='Payout %'
+                    max='100'
+                    min='1'
+                    onChange={onParameterChange}
+                    step='1'
+                    value={parameters.payout_percentage}
+                />
+                <ParameterInput
+                    id='max_consecutive_losses'
+                    label='Stop loss (consecutive losses)'
+                    min='1'
+                    onChange={onParameterChange}
+                    step='1'
+                    value={parameters.max_consecutive_losses}
+                />
+                <ParameterInput
+                    id='profit_threshold'
+                    label='Take profit'
+                    onChange={onParameterChange}
+                    value={parameters.profit_threshold}
+                />
+            </div>
+            <p className='strategy-hub__rule-note'>
+                <Localize i18n_default_text='The bot keeps its original 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
+            </p>
+            <div className='strategy-hub__actions'>
+                <button className='strategy-hub__run-button' disabled={!can_run} onClick={onRunBot} type='button'>
+                    <Localize i18n_default_text={is_submitting ? 'Loading bot...' : 'Run bot'} />
+                </button>
+                <button className='strategy-hub__reset-button' onClick={onReset} type='button'>
+                    <Localize i18n_default_text='Reset to bot settings' />
+                </button>
+            </div>
+        </section>
     );
 });
 

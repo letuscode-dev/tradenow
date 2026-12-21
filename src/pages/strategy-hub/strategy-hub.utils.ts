@@ -1,6 +1,9 @@
 export type TStrategyParameters = {
+    duration: string;
     initial_stake: string;
     max_consecutive_losses: string;
+    market: string;
+    number_of_runs: string;
     payout_percentage: string;
     profit_threshold: string;
 };
@@ -29,6 +32,29 @@ const updateNumber = (block: Element | null | undefined, value: string, position
     number_field.textContent = value;
 };
 
+const updateField = (xml: Document, field_name: string, value: string) => {
+    const field = xml.querySelector(`field[name="${field_name}"]`);
+    if (!field) {
+        throw new Error('The strategy XML is missing a configurable parameter.');
+    }
+
+    field.textContent = value;
+};
+
+const updateRunLimit = (xml: Document, number_of_runs: string) => {
+    if (!number_of_runs) return;
+
+    const repeat_limit = xml.querySelector('block[type="controls_repeat_ext"] > value[name="TIMES"] > block');
+    const limit_field = repeat_limit?.querySelector('field');
+    if (!repeat_limit || !limit_field) {
+        throw new Error('The strategy XML is missing a configurable parameter.');
+    }
+
+    repeat_limit.setAttribute('type', 'math_number');
+    limit_field.setAttribute('name', 'NUM');
+    limit_field.textContent = number_of_runs;
+};
+
 /**
  * Creates a user-configured copy of a strategy. The source XML is never changed:
  * only the four initialization values exposed in Strategy Hub can be updated.
@@ -50,6 +76,9 @@ export const createStrategyXml = (
         throw new Error('The strategy XML could not be read.');
     }
 
+    updateField(xml, 'SYMBOL_LIST', parameters.market);
+    updateNumber(xml.querySelector('value[name="DURATION"] > shadow'), parameters.duration);
+    updateRunLimit(xml, parameters.number_of_runs);
     updateNumber(getVariableSet(xml, 'Stake'), parameters.initial_stake);
     updateNumber(getVariableSet(xml, 'Max Cons Loss:'), parameters.max_consecutive_losses);
     updateNumber(getVariableSet(xml, 'Profit Threshold:'), parameters.profit_threshold);
@@ -62,12 +91,15 @@ export const createStrategyXml = (
 
 export const hasValidStrategyParameters = (parameters: TStrategyParameters) => {
     const is_positive_number = (value: string) => Number.isFinite(Number(value)) && Number(value) > 0;
+    const is_positive_integer = (value: string) => Number.isInteger(Number(value)) && Number(value) > 0;
 
     return (
         is_positive_number(parameters.initial_stake) &&
+        is_positive_integer(parameters.duration) &&
+        Boolean(parameters.market) &&
         is_positive_number(parameters.payout_percentage) &&
         is_positive_number(parameters.profit_threshold) &&
-        Number.isInteger(Number(parameters.max_consecutive_losses)) &&
-        Number(parameters.max_consecutive_losses) > 0
+        (!parameters.number_of_runs || is_positive_integer(parameters.number_of_runs)) &&
+        is_positive_integer(parameters.max_consecutive_losses)
     );
 };
