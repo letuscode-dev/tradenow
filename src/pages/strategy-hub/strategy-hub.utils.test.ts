@@ -83,13 +83,14 @@ describe('Last Digit Frequency Analyzer strategy XML', () => {
 
 describe('getDigitDistribution', () => {
     it('calculates each digit percentage and retains the latest tick digit', () => {
-        const { distribution, latest_digit, sample_size } = getDigitDistribution(
+        const { distribution, latest_digit, recent_digits, sample_size } = getDigitDistribution(
             ['100.10', '100.11', '100.12', '100.12', '100.19'],
             2
         );
 
         expect(sample_size).toBe(5);
         expect(latest_digit).toBe(9);
+        expect(recent_digits).toEqual([0, 1, 2, 2, 9]);
         expect(distribution[0]).toEqual({ count: 1, digit: 0, percentage: 20 });
         expect(distribution[1]).toEqual({ count: 1, digit: 1, percentage: 20 });
         expect(distribution[2]).toEqual({ count: 2, digit: 2, percentage: 40 });
@@ -97,10 +98,14 @@ describe('getDigitDistribution', () => {
     });
 
     it('uses the supplied pip size so trailing zero digits are included', () => {
-        const { distribution, latest_digit } = getDigitDistribution([15.2, 15.25], 2);
+        const prices = Array.from({ length: 25 }, (_, index) => `100.${index % 10}`);
+        const { distribution, latest_digit, recent_digits } = getDigitDistribution(prices, 1);
 
-        expect(distribution[0]).toEqual({ count: 1, digit: 0, percentage: 50 });
-        expect(distribution[5]).toEqual({ count: 1, digit: 5, percentage: 50 });
-        expect(latest_digit).toBe(5);
+        expect(distribution[0]).toEqual({ count: 3, digit: 0, percentage: 12 });
+        expect(distribution[5]).toEqual({ count: 2, digit: 5, percentage: 8 });
+        expect(latest_digit).toBe(4);
+        expect(recent_digits).toHaveLength(20);
+        expect(recent_digits[0]).toBe(5);
+        expect(recent_digits[19]).toBe(4);
     });
 });

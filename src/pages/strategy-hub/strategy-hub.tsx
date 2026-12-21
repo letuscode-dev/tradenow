@@ -46,6 +46,27 @@ type TTickHistoryResponse = {
     history?: {
         prices?: Array<number | string>;
     };
+    subscription?: {
+        id?: string;
+    };
+};
+
+type TTickStreamMessage = {
+    msg_type?: string;
+    subscription?: {
+        id?: string;
+    };
+    tick?: {
+        quote?: number | string;
+        symbol?: string;
+    };
+};
+
+type TTickStreamApi = {
+    onMessage: () => {
+        subscribe: (callback: (message: { data: TTickStreamMessage }) => void) => { unsubscribe: () => void };
+    };
+    send: (payload: Record<string, number | string>) => Promise<TTickHistoryResponse>;
 };
 
 const EMPTY_DIGIT_DISTRIBUTION: TDigitDistribution[] = Array.from({ length: 10 }, (_, digit) => ({
@@ -60,6 +81,7 @@ type TDigitDistributionProps = {
     is_loading: boolean;
     latest_digit: number | null;
     onRefresh: () => void;
+    recent_digits: number[];
     sample_size: number;
 };
 
@@ -69,6 +91,7 @@ const DigitDistribution = ({
     is_loading,
     latest_digit,
     onRefresh,
+    recent_digits,
     sample_size,
 }: TDigitDistributionProps) => {
     const highest_percentage = Math.max(...distribution.map(({ percentage }) => percentage), 0);
@@ -99,7 +122,6 @@ const DigitDistribution = ({
                         type='button'
                     >
                         <span aria-hidden='true'>↻</span>
-                        <Localize i18n_default_text='Refresh' />
                     </button>
                 </div>
             </div>
@@ -140,6 +162,34 @@ const DigitDistribution = ({
                     );
                 })}
             </div>
+            <div className='strategy-hub__recent-digits'>
+                <div className='strategy-hub__recent-digits-header'>
+                    <span>
+                        <Localize i18n_default_text='Last 20 digits' />
+                    </span>
+                    <span>
+                        <Localize i18n_default_text='Live' />
+                    </span>
+                </div>
+                <div aria-label='Last 20 tick digits' className='strategy-hub__recent-digits-list' role='list'>
+                    {recent_digits.length ? (
+                        recent_digits.map((digit, index) => (
+                            <span
+                                aria-label={`Digit ${digit}`}
+                                className={`strategy-hub__recent-digit${index === recent_digits.length - 1 ? ' strategy-hub__recent-digit--latest' : ''}`}
+                                key={`${index}-${digit}`}
+                                role='listitem'
+                            >
+                                {digit}
+                            </span>
+                        ))
+                    ) : (
+                        <span className='strategy-hub__recent-digits-empty'>
+                            <Localize i18n_default_text='Waiting for live ticks' />
+                        </span>
+                    )}
+                </div>
+            </div>
         </section>
     );
 };
@@ -152,6 +202,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     const [parameters, setParameters] = React.useState<TStrategyParameters>(strategy.parameters);
     const [digit_distribution, setDigitDistribution] = React.useState<TDigitDistribution[]>(EMPTY_DIGIT_DISTRIBUTION);
     const [latest_digit, setLatestDigit] = React.useState<number | null>(null);
+    const [recent_digits, setRecentDigits] = React.useState<number[]>([]);
     const [sample_size, setSampleSize] = React.useState(0);
     const [is_distribution_loading, setIsDistributionLoading] = React.useState(false);
     const [has_distribution_error, setHasDistributionError] = React.useState(false);
@@ -165,13 +216,12 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
 
         setDigitDistribution(EMPTY_DIGIT_DISTRIBUTION);
         setLatestDigit(null);
+        setRecentDigits([]);
         setSampleSize(0);
         setHasDistributionError(false);
         setIsDistributionLoading(true);
 
-        const api = api_base.api as unknown as {
-            send: (payload: Record<string, number | string>) => Promise<TTickHistoryResponse>;
-        } | null;
+        const api = api_base.api as unknown as TTickStreamApi | null;
 
         if (!api) {
             setHasDistributionError(true);
@@ -179,25 +229,49 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
             return undefined;
         }
 
+        let subscription_id = '';
+        let prices: Array<number | string> = [];
+        const update_distribution = (next_prices: Array<number | string>) => {
+            const pip_size = (api_base.pip_sizes as Record<string, number>)[parameters.market];
+            const analysis = getDigitDistribution(next_prices, pip_size);
+
+            if (!is_cancelled) {
+                setDigitDistribution(analysis.distribution);
+                setLatestDigit(analysis.latest_digit);
+                setRecentDigits(analysis.recent_digits);
+                setSampleSize(analysis.sample_size);
+            }
+        };
+        const tick_subscription = api.onMessage().subscribe(({ data }) => {
+            if (
+                is_cancelled ||
+                data.msg_type !== 'tick' ||
+                data.tick?.symbol !== parameters.market ||
+                data.subscription?.id !== subscription_id ||
+                data.tick.quote === undefined
+            ) {
+                return;
+            }
+
+            prices = [...prices.slice(-999), data.tick.quote];
+            update_distribution(prices);
+        });
+
         const load_distribution = async () => {
             try {
                 const response = await api.send({
                     count: 1000,
                     end: 'latest',
                     style: 'ticks',
+                    subscribe: 1,
                     ticks_history: parameters.market,
                 });
                 if (response.error || !response.history?.prices?.length) {
                     throw new Error(response.error?.message || 'No tick history is available for this market.');
                 }
-                const pip_size = (api_base.pip_sizes as Record<string, number>)[parameters.market];
-                const analysis = getDigitDistribution(response.history?.prices ?? [], pip_size);
-
-                if (!is_cancelled) {
-                    setDigitDistribution(analysis.distribution);
-                    setLatestDigit(analysis.latest_digit);
-                    setSampleSize(analysis.sample_size);
-                }
+                subscription_id = response.subscription?.id || '';
+                prices = response.history.prices;
+                update_distribution(prices);
             } catch (error) {
                 console.error('Unable to load digit distribution from Strategy Hub.', error);
                 if (!is_cancelled) setHasDistributionError(true);
@@ -210,6 +284,8 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
 
         return () => {
             is_cancelled = true;
+            tick_subscription.unsubscribe();
+            if (subscription_id) void api.send({ forget: subscription_id });
         };
     }, [distribution_refresh_key, is_expanded, parameters.market]);
 
@@ -450,6 +526,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                     is_loading={is_distribution_loading}
                     latest_digit={latest_digit}
                     onRefresh={onRefreshDistribution}
+                    recent_digits={recent_digits}
                     sample_size={sample_size}
                 />
             </aside>
