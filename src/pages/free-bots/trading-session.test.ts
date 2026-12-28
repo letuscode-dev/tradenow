@@ -72,6 +72,39 @@ describe('independent trading session', () => {
         expect(send.mock.calls.filter(([request]) => request.buy)).toHaveLength(1);
         session.dispose();
     });
+    it('waits for a fresh signal when no market qualifies at startup', async () => {
+        const { dependencies, send, markets } = setup();
+        markets.forEach(item => { item.connected = false; });
+        const session = new TradingSession(dependencies);
+        expect(await session.start(settings)).toBe(true);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(send.mock.calls.filter(([request]) => request.proposal || request.buy)).toHaveLength(0);
+        markets[0].connected = true;
+        session.onMarket(markets[0]);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(send.mock.calls.map(([request]) => request).find(request => request.proposal)).toMatchObject({ underlying_symbol: '1HZ10V' });
+        expect(send.mock.calls.filter(([request]) => request.buy)).toHaveLength(1);
+        session.dispose();
+    });
+    it('discards an initial selection that becomes stale while eligibility is checked', async () => {
+        const { dependencies, send, markets } = setup();
+        const originalSend = send.getMockImplementation()!;
+        let releaseEligibility!: (response: Record<string, unknown>) => void;
+        send.mockImplementationOnce(request => request.contracts_for
+            ? new Promise(resolve => { releaseEligibility = resolve; }) : originalSend(request));
+        const session = new TradingSession(dependencies);
+        expect(await session.start(settings)).toBe(true);
+        expect(releaseEligibility).toBeDefined();
+        markets[1].lastTickReceivedAt = now - 3000;
+        releaseEligibility({ contracts_for: { available: [{ contract_type: 'DIGITUNDER', underlying_symbol: '1HZ50V', min_contract_duration: '1t', max_contract_duration: '10t', last_digit_range: [2, 7] }] } });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(send.mock.calls.filter(([request]) => request.proposal || request.buy)).toHaveLength(0);
+        session.onMarket(markets[0]);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(send.mock.calls.map(([request]) => request).find(request => request.proposal)).toMatchObject({ underlying_symbol: '1HZ10V' });
+        expect(send.mock.calls.filter(([request]) => request.buy)).toHaveLength(1);
+        session.dispose();
+    });
     it('prevents simultaneous sessions and keeps the lease while a stopped contract is open', async () => {
         const { dependencies, settle } = setup();
         const first = new TradingSession(dependencies);
