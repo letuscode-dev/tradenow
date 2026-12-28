@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api_base } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useApiBase } from '@/hooks/useApiBase';
 import { analyzeDigits, HISTORY_SIZE, lastDigit, rollDigits } from './digit-analysis';
+import { selectBestMarket } from './market-selection';
 
 export const VOLATILITY_1S_MARKETS = [
     { symbol: '1HZ10V', name: 'Volatility 10 (1s) Index' },
@@ -17,15 +18,29 @@ export const VOLATILITY_1S_MARKETS = [
 
 type MarketStatus = 'Connecting' | 'Loading History' | 'Connected' | 'Analyzing' | 'Waiting' | 'Reconnecting' | 'Unavailable';
 type Tick = { symbol: string; quote: number; epoch: number; pip_size?: number };
-type Response = { error?: { message: string }; history?: { prices: number[]; times: number[] }; pip_size?: number; subscription?: { id: string }; tick?: Tick; msg_type?: string };
+type Response = { error?: { code?: string; message: string; subscription?: { id: string } }; echo_req?: { ticks_history?: string }; req_id?: number; history?: { prices: number[]; times: number[] }; pip_size?: number; subscription?: { id: string }; tick?: Tick; msg_type?: string };
 type Api = { send: (request: Record<string, unknown>) => Promise<Response>; onMessage: () => { subscribe: (handler: (message: { data: Response }) => void) => { unsubscribe: () => void } } };
 type InternalMarket = { symbol: string; name: string; precision: number | null; digits: number[]; price: number | null; lastEpoch: number; updated: number; id: string; error: string; status: MarketStatus; buffer: { tick: Tick; id: string }[]; bufferOverflow: boolean; retryCount: number; retryTimer?: ReturnType<typeof setTimeout>; busy: boolean; started: number };
-export type MarketView = { symbol: string; name: string; precision: number | null; price: number | null; size: number; connected: boolean; error: string; status: MarketStatus; analysis: ReturnType<typeof analyzeDigits> };
+export type MarketView = { symbol: string; name: string; precision: number | null; price: number | null; size: number; connected: boolean; error: string; status: MarketStatus; lastTickEpoch: number; lastTickReceivedAt: number; analysis: ReturnType<typeof analyzeDigits> };
 
 const emptyMarkets = (status: MarketStatus): MarketView[] => VOLATILITY_1S_MARKETS.map(market => ({
-    ...market, precision: null, price: null, size: 0, connected: false, error: '', status,
+    ...market, precision: null, price: null, size: 0, connected: false, error: '', status, lastTickEpoch: 0, lastTickReceivedAt: 0,
     analysis: analyzeDigits([], 10),
 }));
+
+// DerivAPIBasic rejects API errors with the response object, not an Error instance.
+const apiErrorDetails = (cause: unknown) => {
+    if (cause instanceof Error) return { message: cause.message, subscriptionId: '' };
+    if (cause && typeof cause === 'object') {
+        const response = cause as { error?: { code?: unknown; message?: unknown; subscription?: { id?: unknown } }; message?: unknown; subscription?: { id?: unknown } };
+        const error = response.error;
+        const message = typeof error?.message === 'string' ? error.message : typeof response.message === 'string' ? response.message : 'Could not subscribe to market';
+        const code = typeof error?.code === 'string' ? error.code : '';
+        const id = error?.subscription?.id ?? response.subscription?.id;
+        return { message: code ? `${code}: ${message}` : message, subscriptionId: typeof id === 'string' ? id : '' };
+    }
+    return { message: 'Could not subscribe to market', subscriptionId: '' };
+};
 
 export function useMarketScanner(threshold: number) {
     const { connectionStatus } = useApiBase();
@@ -33,6 +48,8 @@ export function useMarketScanner(threshold: number) {
     const [loading, setLoading] = useState(true);
     const thresholdRef = useRef(threshold);
     const hadConnection = useRef(false);
+    const bestMarketRef = useRef<() => MarketView | null>(() => null);
+    const getBestMarket = useCallback(() => bestMarketRef.current(), []);
     thresholdRef.current = threshold;
 
     useEffect(() => {
@@ -51,32 +68,39 @@ export function useMarketScanner(threshold: number) {
         let cancelled = false;
         let pendingRender: ReturnType<typeof setTimeout> | undefined;
 
-        const render = () => {
-            if (cancelled) return;
-            setMarkets([...state.values()].map(item => {
+        const snapshot = () =>
+            [...state.values()].map(item => {
                 const connected = !!item.id && !!item.updated && Date.now() - item.updated < 10000 && !item.error;
                 let status = item.status;
                 if (connected) status = item.digits.length === HISTORY_SIZE ? 'Analyzing' : 'Waiting';
                 else if (item.id && item.updated && !item.error) status = 'Reconnecting';
                 return { symbol: item.symbol, name: item.name, precision: item.precision, price: item.price,
                     size: item.digits.length, connected, error: item.error, status,
+                    lastTickEpoch: item.lastEpoch, lastTickReceivedAt: item.updated,
                     analysis: analyzeDigits(item.digits, thresholdRef.current) };
-            }));
+            });
+        bestMarketRef.current = () => selectBestMarket(snapshot(), Date.now());
+        const render = () => {
+            if (cancelled) return;
+            setMarkets(snapshot());
         };
         const scheduleRender = () => {
             if (!pendingRender) pendingRender = setTimeout(() => { pendingRender = undefined; render(); }, 150);
         };
         const forget = async (id: string) => {
             const response = await api.send({ forget: id });
-            if (response.error) throw new Error(response.error.message);
+            if (response.error) throw response;
         };
+        // Stagger market retries to avoid repeatedly sending a synchronized burst after rate limits.
+        const retryDelay = (item: InternalMarket) => Math.min(30000,
+            1000 * 2 ** Math.min(item.retryCount - 1, 5) + VOLATILITY_1S_MARKETS.findIndex(market => market.symbol === item.symbol) * 100);
         const scheduleRetry = (item: InternalMarket, message: string) => {
             if (cancelled) return;
             item.error = message;
             item.status = 'Unavailable';
             item.busy = false;
             item.retryCount += 1;
-            const delay = Math.min(30000, 1000 * 2 ** Math.min(item.retryCount - 1, 5));
+            const delay = retryDelay(item);
             item.retryTimer = setTimeout(() => { item.retryTimer = undefined; void start(item); }, delay);
             scheduleRender();
         };
@@ -117,13 +141,13 @@ export function useMarketScanner(threshold: number) {
                 item.id = '';
                 item.busy = false;
                 scheduleRetry(item, reason);
-            } catch {
+            } catch (cause) {
                 if (cancelled) return;
                 // Retry the unsubscribe, but never open a second stream while the old ID is unresolved.
                 item.status = 'Unavailable';
-                item.error = 'Unable to close the previous subscription; retrying.';
+                item.error = `Unable to close the previous subscription; retrying. ${apiErrorDetails(cause).message}`;
                 item.retryCount += 1;
-                const delay = Math.min(30000, 1000 * 2 ** Math.min(item.retryCount - 1, 5));
+                const delay = retryDelay(item);
                 item.retryTimer = setTimeout(() => { item.retryTimer = undefined; void restart(item, reason); }, delay);
                 scheduleRender();
             }
@@ -139,11 +163,14 @@ export function useMarketScanner(threshold: number) {
             scheduleRender();
             let id = '';
             try {
+                // DerivAPIBasic assigns connection-wide unique req_id values to every send.
                 // A subscribed history request provides one snapshot followed by its live stream.
                 const response = await api.send({ ticks_history: item.symbol, adjust_start_time: 1, end: 'latest', count: HISTORY_SIZE, style: 'ticks', subscribe: 1 });
                 id = response.subscription?.id || '';
                 if (cancelled) { if (id) void forget(id).catch(() => undefined); return; }
-                if (response.error || !id || !response.history) throw new Error(response.error?.message || 'Tick history unavailable');
+                if (response.error) throw response;
+                if (!id || !response.history) throw new Error('Tick history unavailable');
+                if (response.echo_req?.ticks_history && response.echo_req.ticks_history !== item.symbol) throw new Error('Received history for a different market');
                 const { prices, times } = response.history;
                 if (!Array.isArray(prices) || !Array.isArray(times) || !prices.length || prices.length !== times.length || !times.every((time, index) => Number.isFinite(time) && (!index || time >= times[index - 1]))) throw new Error('Invalid tick history');
                 if (item.bufferOverflow) throw new Error('Tick buffer overflow; refreshing history');
@@ -162,8 +189,9 @@ export function useMarketScanner(threshold: number) {
                 item.buffer = [];
                 scheduleRender();
             } catch (cause) {
-                if (cancelled) return;
-                const message = cause instanceof Error ? cause.message : 'Could not subscribe to market';
+                const { message, subscriptionId } = apiErrorDetails(cause);
+                id ||= subscriptionId;
+                if (cancelled) { if (id) void forget(id).catch(() => undefined); return; }
                 if (id) {
                     item.id = id;
                     await restart(item, message);
@@ -182,6 +210,7 @@ export function useMarketScanner(threshold: number) {
         }, 1000);
         return () => {
             cancelled = true;
+            bestMarketRef.current = () => null;
             subscription.unsubscribe();
             clearInterval(clock);
             if (pendingRender) clearTimeout(pendingRender);
@@ -191,5 +220,5 @@ export function useMarketScanner(threshold: number) {
             });
         };
     }, [connectionStatus]);
-    return { markets, error: '', loading };
+    return { markets, error: '', loading, getBestMarket };
 }

@@ -63,18 +63,73 @@ describe('direct multi-market scanner', () => {
         const epoch = Math.floor(Date.now() / 1000);
         let attempts = 0;
         mockSend.mockImplementation(request => {
-            if (request.ticks_history === '1HZ10V' && ++attempts === 1) return Promise.resolve({ error: { message: 'Temporary error' } });
+            if (request.ticks_history === '1HZ10V' && ++attempts === 1) return Promise.reject({ error: { code: 'RateLimit', message: 'Temporary error' } });
             if (request.ticks_history) return Promise.resolve(history(request.ticks_history, 100.01, epoch));
             return Promise.resolve({});
         });
         const { result, unmount } = renderHook(() => useMarketScanner(10));
         await waitFor(() => expect(result.current.markets.find(market => market.symbol === '1HZ10V')?.status).toBe('Unavailable'));
+        expect(result.current.markets.find(market => market.symbol === '1HZ10V')?.error).toBe('RateLimit: Temporary error');
         act(() => VOLATILITY_1S_MARKETS.slice(1).forEach(market => mockMessage(tick(market.symbol, market.symbol, 100.02, epoch))));
         await waitFor(() => expect(result.current.markets.filter(market => market.connected)).toHaveLength(7));
         await waitFor(() => expect(attempts).toBe(2), { timeout: 3000 });
         act(() => { mockMessage(tick('1HZ10V', '1HZ10V', 100.03, epoch)); });
         await waitFor(() => expect(result.current.markets.filter(market => market.connected)).toHaveLength(8));
         expect(mockSend.mock.calls.filter(([request]) => request.ticks_history && request.ticks_history !== '1HZ10V')).toHaveLength(7);
+        unmount();
+    });
+
+    it('selects directly from current ticks without waiting for a display update', async () => {
+        const epoch = Math.floor(Date.now() / 1000);
+        const prices = (counts: number[]) => counts.flatMap((count, digit) => Array(count).fill(100 + digit / 100));
+        mockSend.mockImplementation(request => {
+            if (request.ticks_history) {
+                const result = history(request.ticks_history, 100, epoch);
+                if (request.ticks_history === '1HZ10V') result.history.prices = prices([120, 120, 110, 90, 90, 110, 100, 90, 90, 80]);
+                if (request.ticks_history === '1HZ25V') result.history.prices = prices([130, 130, 110, 105, 70, 95, 95, 90, 90, 85]);
+                return Promise.resolve(result);
+            }
+            return Promise.resolve({});
+        });
+        const { result, rerender, unmount } = renderHook(({ threshold }) => useMarketScanner(threshold), { initialProps: { threshold: 10 } });
+        await waitFor(() => expect(result.current.markets.find(market => market.symbol === '1HZ25V')?.status).toBe('Connected'));
+        let best: string | undefined;
+        act(() => {
+            mockMessage(tick('1HZ10V', '1HZ10V', 100, epoch));
+            mockMessage(tick('1HZ25V', '1HZ25V', 100, epoch));
+            best = result.current.getBestMarket()?.symbol;
+        });
+        expect(best).toBe('1HZ25V');
+        rerender({ threshold: 15 });
+        expect(result.current.getBestMarket()).toBeNull();
+        unmount();
+    });
+
+    it('forgets a subscription ID returned inside an API error before retrying', async () => {
+        let attempts = 0;
+        mockSend.mockImplementation(request => {
+            if (request.ticks_history === '1HZ10V' && ++attempts === 1) return Promise.reject({ error: { code: 'RateLimit', message: 'Slow down', subscription: { id: 'failed-stream' } } });
+            if (request.ticks_history) return Promise.resolve(history(request.ticks_history, 100.01, Math.floor(Date.now() / 1000)));
+            return Promise.resolve({});
+        });
+        const { result, unmount } = renderHook(() => useMarketScanner(10));
+        await waitFor(() => expect(mockSend).toHaveBeenCalledWith({ forget: 'failed-stream' }));
+        await waitFor(() => expect(result.current.markets.find(market => market.symbol === '1HZ10V')?.error).toBe('RateLimit: Slow down'));
+        await waitFor(() => expect(attempts).toBe(2), { timeout: 3000 });
+        unmount();
+    });
+
+    it('does not associate a history response with the wrong market', async () => {
+        const epoch = Math.floor(Date.now() / 1000);
+        mockSend.mockImplementation(request => {
+            if (request.ticks_history === '1HZ10V') return Promise.resolve({ ...history('wrong-response', 100.01, epoch), echo_req: { ticks_history: '1HZ25V' } });
+            if (request.ticks_history) return Promise.resolve(history(request.ticks_history, 100.01, epoch));
+            return Promise.resolve({});
+        });
+        const { result, unmount } = renderHook(() => useMarketScanner(10));
+        await waitFor(() => expect(mockSend).toHaveBeenCalledWith({ forget: 'wrong-response' }));
+        await waitFor(() => expect(result.current.markets.find(market => market.symbol === '1HZ10V')?.error).toBe('Received history for a different market'));
+        expect(result.current.markets.find(market => market.symbol === '1HZ10V')?.size).toBe(0);
         unmount();
     });
 
