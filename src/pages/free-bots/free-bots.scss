@@ -1,5 +1,6 @@
 .free-bots {
     box-sizing: border-box;
+    width: 100%;
     height: calc(100vh - 15.4rem);
     overflow: auto;
     padding: 3rem clamp(1.6rem, 3vw, 5rem) 5rem;
@@ -16,7 +17,11 @@
 
     button,
     input {
-        font: inherit;
+        font-family: inherit;
+    }
+
+    input {
+        font-size: inherit;
     }
 
     button {
@@ -187,6 +192,7 @@
         box-shadow: 0 0.6rem 1.4rem #df172c33;
         padding: 1.5rem 2rem;
         font-weight: 800;
+        font-size: 1.6rem;
     }
 
     &__primary:not(:disabled):hover {

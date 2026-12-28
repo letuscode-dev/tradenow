@@ -49,6 +49,11 @@
             background-color: #075bff;
         }
 
+        &--free-bots .dc-tabs #id-free-bots.dc-tabs__active {
+            color: #075bff;
+            border-bottom: 3px solid #075bff;
+        }
+
         &.no-scroll {
             overflow: hidden;
         }

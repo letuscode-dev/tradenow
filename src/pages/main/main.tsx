@@ -66,6 +66,8 @@ const AppWrapper = observer(() => {
     const {
         is_dialog_open,
         is_drawer_open,
+        is_running,
+        has_open_contract,
         dialog_options,
         onCancelButtonClick,
         onCloseDialog,
@@ -454,14 +456,14 @@ const AppWrapper = observer(() => {
                 </div>
             </div>
             <DesktopWrapper>
-                <div className='main__run-strategy-wrapper'>
+                <div className='main__run-strategy-wrapper' hidden={active_tab === DBOT_TABS.FREE_BOTS && !is_running && !has_open_contract}>
                     <RunStrategy />
                     <RunPanel />
                 </div>
                 <ChartModal />
                 <TradingViewModal />
             </DesktopWrapper>
-            <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>
+            <MobileWrapper><div hidden={active_tab === DBOT_TABS.FREE_BOTS && !is_running && !has_open_contract}>{!is_open && <RunPanel />}</div></MobileWrapper>
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}
                 className='dc-dialog__wrapper--fixed'
