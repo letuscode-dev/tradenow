@@ -46,6 +46,7 @@ import './main.scss';
 
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
 const StrategyHub = lazy(() => import('../strategy-hub'));
+const FreeBots = lazy(() => import('../free-bots'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
@@ -78,7 +79,7 @@ const AppWrapper = observer(() => {
     const { clear } = summary_card;
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'strategy_hub'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'strategy_hub', 'free_bots'];
     const { isDesktop } = useDevice();
     const location = useLocation();
     const navigate = useNavigate();
@@ -362,6 +363,7 @@ const AppWrapper = observer(() => {
                 <div
                     className={classNames('main__container', {
                         'main__container--active': active_tour && active_tab === DASHBOARD && !isDesktop,
+                        'main__container--free-bots': active_tab === DBOT_TABS.FREE_BOTS,
                     })}
                 >
                     <div>
@@ -436,6 +438,14 @@ const AppWrapper = observer(() => {
                                     fallback={<ChunkLoader message={localize('Please wait, loading Strategy Hub...')} />}
                                 >
                                     <StrategyHub />
+                                </Suspense>
+                            </div>
+                            <div
+                                id='id-free-bots'
+                                label={<><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8' aria-hidden='true'><path d='M12 3v3M9 3h6M5 10V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2M5 10H3v5h2m14-5h2v5h-2M5 10v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6M8 11h.01M16 11h.01M9 15h6' strokeLinecap='round' strokeLinejoin='round' /></svg><Localize i18n_default_text='Free Bots' /></>}
+                            >
+                                <Suspense fallback={<ChunkLoader message={localize('Please wait, loading Free Bots...')} />}>
+                                    <FreeBots />
                                 </Suspense>
                             </div>
                         </Tabs>

@@ -1,0 +1,89 @@
+import React, { useState } from 'react';
+import { useStore } from '@/hooks/useStore';
+import './free-bots.scss';
+
+type Parameters = {
+    stake: string;
+    payout: string;
+    stopLoss: string;
+    takeProfit: string;
+    threshold: string;
+    maxStake: string;
+    maxRecovery: string;
+};
+
+const defaults: Parameters = {
+    stake: '1.00', payout: '39', stopLoss: '25.00', takeProfit: '10.00', threshold: '10', maxStake: '15.00', maxRecovery: '2',
+};
+
+const bots = [{
+    id: 'digit-dominance-pro',
+    name: 'Digit Dominance Pro',
+    description: 'Scans all Volatility (1s) Indices at once and trades the first qualifying digit signal.',
+    image: '/assets/images/digit-dominance-robot.png',
+}];
+
+export const RadarIcon = () => <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8' aria-hidden='true'><circle cx='12' cy='12' r='9' /><circle cx='12' cy='12' r='5' /><circle cx='12' cy='12' r='1.5' fill='currentColor' /><path d='M12 17v4' /></svg>;
+
+const BotCard = ({ bot, onLoad }: { bot: typeof bots[number]; onLoad: () => void }) => (
+    <article className='free-bots__card'>
+        <img className='free-bots__art' src={bot.image} alt='' />
+        <div className='free-bots__card-content'>
+            <div className='free-bots__card-title'><h2>{bot.name}</h2><span>FREE</span></div>
+            <p>{bot.description}</p>
+            <div className='free-bots__features'>
+                <div><span className='free-bots__feature-icon' aria-hidden='true'>↕</span><div><small>Contract type</small><strong>Over 2 / Under 7</strong></div></div>
+                <div><span className='free-bots__feature-icon'><RadarIcon /></span><div><small>Markets</small><strong>All Volatility (1s) Indices</strong></div></div>
+            </div>
+            <button className='free-bots__primary free-bots__load' onClick={onLoad} type='button'><span>▶</span> Load Live Bot <span aria-hidden='true'>→</span></button>
+        </div>
+    </article>
+);
+
+const fields: { key: keyof Parameters; label: string; suffix?: string }[] = [
+    { key: 'stake', label: 'Initial stake' }, { key: 'payout', label: 'Payout %', suffix: '%' },
+    { key: 'stopLoss', label: 'Stop loss' }, { key: 'takeProfit', label: 'Take profit' },
+    { key: 'threshold', label: 'Entry threshold', suffix: '%' }, { key: 'maxStake', label: 'Max stake' },
+    { key: 'maxRecovery', label: 'Max recovery steps' },
+];
+
+const TradingParameters = () => {
+    const [parameters, setParameters] = useState(defaults);
+    const { client } = useStore();
+    const currency = client.currency || 'USD';
+    return (
+        <section className='free-bots__panel free-bots__parameters' aria-labelledby='free-bots-parameters-title'>
+            <header className='free-bots__panel-heading'><h2 id='free-bots-parameters-title'><span className='free-bots__heading-icon' aria-hidden='true'>☷</span> Trading Parameters</h2><span className='free-bots__status'>Stopped</span></header>
+            <label className='free-bots__field free-bots__field--market'><span>Market mode</span><input readOnly value='All Volatility (1s) Indices 🔒' /></label>
+            <div className='free-bots__fields'>
+                {fields.map(field => <label className='free-bots__field' key={field.key}><span>{field.label}</span><div className='free-bots__input'>{!field.suffix && field.key !== 'maxRecovery' && <span>{currency}</span>}<input aria-label={field.label} type='number' min='0' step={field.key === 'maxRecovery' ? '1' : 'any'} value={parameters[field.key]} onChange={event => setParameters({ ...parameters, [field.key]: event.target.value })} />{field.suffix && <span>{field.suffix}</span>}</div></label>)}
+                <label className='free-bots__field'><span>Duration</span><input readOnly value='1 tick 🔒' /></label>
+            </div>
+            <p className='free-bots__execution-note'>ϟ &nbsp; First valid signal &nbsp; • &nbsp; One trade at a time</p>
+            <p className='free-bots__notice' role='status'>Trading is unavailable until purchase and reconciliation safeguards have been verified.</p>
+            <div className='free-bots__actions'><button className='free-bots__primary' disabled type='button'>▶ &nbsp; RUN BOT</button><button className='free-bots__reset' onClick={() => setParameters(defaults)} type='button'>↶ &nbsp; Reset</button></div>
+        </section>
+    );
+};
+
+const FreeBots = () => {
+    const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState(false);
+    const matchingBots = bots.filter(bot => `${bot.name} ${bot.description}`.toLowerCase().includes(query.trim().toLowerCase()));
+    return (
+        <main className='free-bots'>
+            {selected ? <>
+                <button className='free-bots__back' onClick={() => setSelected(false)} type='button'>← &nbsp; Back to Free Bots</button>
+                <div className='free-bots__layout'>
+                    <section className='free-bots__panel free-bots__scanner'><header className='free-bots__panel-heading'><h2><span className='free-bots__heading-icon'><RadarIcon /></span> Market Scanner</h2><span className='free-bots__status'>Connecting</span></header><p>All Volatility (1s) Indices &nbsp; • &nbsp; 1,000 ticks per market</p><p>Market data is loading.</p></section>
+                    <TradingParameters />
+                </div>
+            </> : <>
+                <header className='free-bots__intro'><div><h1>Free Bots</h1><p>Choose a bot to view its scanner and trading settings.</p></div><label className='free-bots__search'><span aria-hidden='true'>⌕</span><input aria-label='Search bots' placeholder='Search bots' value={query} onChange={event => setQuery(event.target.value)} /></label></header>
+                <div className='free-bots__cards'>{matchingBots.map(bot => <BotCard bot={bot} key={bot.id} onLoad={() => setSelected(true)} />)}{!matchingBots.length && <p>No bots match your search.</p>}</div>
+            </>}
+        </main>
+    );
+};
+
+export default FreeBots;
