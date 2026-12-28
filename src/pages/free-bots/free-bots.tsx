@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '@/hooks/useStore';
+import { useMarketScanner } from './use-market-scanner';
 import './free-bots.scss';
 
 type Parameters = {
@@ -47,8 +48,7 @@ const fields: { key: keyof Parameters; label: string; suffix?: string }[] = [
     { key: 'maxRecovery', label: 'Max recovery steps' },
 ];
 
-const TradingParameters = () => {
-    const [parameters, setParameters] = useState(defaults);
+const TradingParameters = ({ parameters, setParameters }: { parameters: Parameters; setParameters: React.Dispatch<React.SetStateAction<Parameters>> }) => {
     const { client } = useStore();
     const currency = client.currency || 'USD';
     return (
@@ -66,17 +66,44 @@ const TradingParameters = () => {
     );
 };
 
+const MarketScanner = ({ threshold }: { threshold: number }) => {
+    const { markets, error, loading } = useMarketScanner(threshold);
+    const [expanded, setExpanded] = useState<string[]>([]);
+    const connected = markets.filter(market => market.connected && !market.error).length;
+    return (
+        <section className='free-bots__panel free-bots__scanner' aria-labelledby='free-bots-scanner-title'>
+            <header className='free-bots__panel-heading'><h2 id='free-bots-scanner-title'><span className='free-bots__heading-icon'><RadarIcon /></span> Market Scanner</h2><span className='free-bots__connected'>● &nbsp;{connected}/{markets.length} connected</span></header>
+            <p>All Volatility (1s) Indices &nbsp; • &nbsp; 1,000 ticks per market</p>
+            {loading && <p role='status'>Connecting to market data…</p>}
+            {error && <p className='free-bots__error' role='alert'>{error}</p>}
+            {!!markets.length && <div className='free-bots__table-wrap'><table className='free-bots__table'><thead><tr><th>Market</th><th>Price</th><th>Digit</th><th>Freq.</th><th>A (0–4)</th><th>B (5–9)</th><th>Signal</th></tr></thead><tbody>
+                {markets.map(market => {
+                    const open = expanded.includes(market.symbol);
+                    const ready = market.connected && market.size === 1000 && !market.error;
+                    const signal = ready ? market.analysis.signal : null;
+                    return <React.Fragment key={market.symbol}>
+                        <tr><td><button className='free-bots__market-toggle' type='button' aria-expanded={open} onClick={() => setExpanded(current => open ? current.filter(symbol => symbol !== market.symbol) : [...current, market.symbol])}>{open ? '⌄' : '›'} &nbsp;{market.name}</button><small>{market.error || (!market.connected ? 'Waiting for live data' : market.size < 1000 ? `${market.size}/1000 ticks` : '')}</small></td><td>{market.price === null || market.precision === null ? '—' : market.price.toLocaleString(undefined, { minimumFractionDigits: market.precision, maximumFractionDigits: market.precision })}</td><td><span className='free-bots__digit'>{market.analysis.digit ?? '—'}</span></td><td>{ready && market.analysis.percentage !== null ? `${market.analysis.percentage.toFixed(1)}%` : '—'}</td><td className={ready && market.analysis.groupA > market.analysis.groupB ? 'free-bots__dominant' : ''}>{ready ? market.analysis.groupA : '—'}</td><td className={ready && market.analysis.groupB > market.analysis.groupA ? 'free-bots__dominant' : ''}>{ready ? market.analysis.groupB : '—'}</td><td><span className={signal ? 'free-bots__signal free-bots__signal--valid' : 'free-bots__signal'}>{signal ? `${signal === 'UNDER 7' ? '↓' : '↑'} ${signal}` : 'Waiting'}</span></td></tr>
+                        {open && <tr><td colSpan={7}><div className='free-bots__distribution'>{market.analysis.counts.map((count, digit) => <div key={digit}><strong>{digit}</strong><span>{market.size ? `${(count / market.size * 100).toFixed(1)}%` : '—'}</span></div>)}</div></td></tr>}
+                    </React.Fragment>;
+                })}
+            </tbody></table></div>}
+            <p className='free-bots__scanner-note'>ⓘ &nbsp; A and B count digits above 10% in each group.</p>
+        </section>
+    );
+};
+
 const FreeBots = () => {
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState(false);
+    const [parameters, setParameters] = useState(defaults);
     const matchingBots = bots.filter(bot => `${bot.name} ${bot.description}`.toLowerCase().includes(query.trim().toLowerCase()));
     return (
         <main className='free-bots'>
             {selected ? <>
                 <button className='free-bots__back' onClick={() => setSelected(false)} type='button'>← &nbsp; Back to Free Bots</button>
                 <div className='free-bots__layout'>
-                    <section className='free-bots__panel free-bots__scanner'><header className='free-bots__panel-heading'><h2><span className='free-bots__heading-icon'><RadarIcon /></span> Market Scanner</h2><span className='free-bots__status'>Connecting</span></header><p>All Volatility (1s) Indices &nbsp; • &nbsp; 1,000 ticks per market</p><p>Market data is loading.</p></section>
-                    <TradingParameters />
+                    <MarketScanner threshold={Number(parameters.threshold) || 0} />
+                    <TradingParameters parameters={parameters} setParameters={setParameters} />
                 </div>
             </> : <>
                 <header className='free-bots__intro'><div><h1>Free Bots</h1><p>Choose a bot to view its scanner and trading settings.</p></div><label className='free-bots__search'><span aria-hidden='true'>⌕</span><input aria-label='Search bots' placeholder='Search bots' value={query} onChange={event => setQuery(event.target.value)} /></label></header>

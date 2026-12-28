@@ -48,6 +48,25 @@
     &__heading-icon { color: #075bff; font-size: 3rem; line-height: 1; }
     &__status { white-space: nowrap; background: #e9ecf2; color: #364052; padding: .5rem 1.1rem; border-radius: 1rem; font-weight: 700; font-size: 1.3rem; }
     &__scanner > p { color: #4f5b75; margin-top: 1rem; }
+    &__connected { color: #008815; font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+    &__table-wrap { width: 100%; overflow-x: auto; margin-top: 2rem; }
+    &__table { width: 100%; min-width: 60rem; border-collapse: collapse; font-size: 1.35rem; }
+    &__table th { background: #dfebfa; padding: 1.2rem .7rem; text-align: center; white-space: nowrap; }
+    &__table th:first-child { text-align: left; border-radius: .8rem 0 0 0; }
+    &__table th:last-child { border-radius: 0 .8rem 0 0; }
+    &__table td { text-align: center; border-bottom: 1px solid #d9e1ed; padding: .9rem .6rem; white-space: nowrap; }
+    &__table td:first-child { text-align: left; }
+    &__table td small { display: block; color: #68758d; font-size: 1.1rem; margin-left: 1.8rem; }
+    &__market-toggle { border: 0; background: transparent; color: #101c39; text-align: left; font-weight: 700; padding: .3rem 0; }
+    &__digit { display: inline-block; min-width: 3rem; padding: .4rem; background: #d9e9ff; border-radius: .6rem; color: #0055f9; font-weight: 800; }
+    &__dominant { color: #0055f9; font-weight: 800; }
+    &__signal { display: inline-block; border-radius: .7rem; background: #ecedf1; color: #5a6476; padding: .5rem .8rem; }
+    &__signal--valid { background: #d5fbe0; color: #008510; font-weight: 800; }
+    &__distribution { display: grid; grid-template-columns: repeat(10, 1fr); gap: .5rem; padding: 1rem; background: #f4f8fe; }
+    &__distribution div { display: grid; gap: .4rem; text-align: center; }
+    &__distribution span { color: #52617c; font-size: 1.1rem; }
+    &__scanner .free-bots__scanner-note { border-top: 1px solid #d9e1ed; padding-top: 1.5rem; margin-top: 1.5rem; font-size: 1.3rem; }
+    &__scanner .free-bots__error { color: #b71d32; }
     &__parameters { display: flex; flex-direction: column; gap: 1.5rem; }
     &__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 2rem; }
     &__field { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
