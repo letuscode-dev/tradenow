@@ -10,6 +10,8 @@ export function getTradingStatistics(journal: TradingJournal, marketsScanned: nu
     const losses = snapshot.history.filter(trade => BigInt(trade.profit) < 0n).length;
     return {
         marketsScanned,
+        currency: snapshot.currency,
+        precision: snapshot.precision,
         activeMarket: snapshot.pending?.symbol ?? null,
         contractType: snapshot.pending?.contractType ?? null,
         initialStake: settings.initialStake,

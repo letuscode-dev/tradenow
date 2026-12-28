@@ -1,13 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { useStore } from '@/hooks/useStore';
 import { defaults, Parameters } from './trading-parameters';
 import { formatCurrencyUnits } from './trading-risk';
 import { useMarketScanner } from './use-market-scanner';
 import { useTradingRuntime } from './use-trading-runtime';
 import './free-bots.scss';
-
-// The actual buy path remains gated until an authenticated demo verifies the full lifecycle.
-const AUTHENTICATED_DEMO_VERIFIED = false;
 
 const bots = [{
     id: 'digit-dominance-pro',
@@ -41,8 +37,7 @@ const fields: { key: keyof Parameters; label: string; suffix?: string }[] = [
 ];
 
 const TradingParameters = ({ parameters, setParameters, runtime }: { parameters: Parameters; setParameters: React.Dispatch<React.SetStateAction<Parameters>>; runtime: ReturnType<typeof useTradingRuntime> }) => {
-    const { client } = useStore();
-    const currency = client.currency || 'USD';
+    const currency = runtime.currency || 'USD';
     return (
         <section className='free-bots__panel free-bots__parameters' aria-labelledby='free-bots-parameters-title'>
             <header className='free-bots__panel-heading'><h2 id='free-bots-parameters-title'><span className='free-bots__heading-icon' aria-hidden='true'>☷</span> Trading Parameters</h2><span className='free-bots__status'>{runtime.state.status === 'stopped' ? 'Stopped' : runtime.state.status}</span></header>
@@ -88,7 +83,7 @@ const TradingWorkspace = ({ parameters, setParameters, onBack }: { parameters: P
     const handler = useRef<(market: ReturnType<typeof useMarketScanner>['markets'][number]) => void>(() => {});
     const onSignal = useCallback((market: ReturnType<typeof useMarketScanner>['markets'][number]) => handler.current(market), []);
     const scanner = useMarketScanner(Number(parameters.threshold) || 0, onSignal);
-    const runtime = useTradingRuntime(parameters, scanner, AUTHENTICATED_DEMO_VERIFIED);
+    const runtime = useTradingRuntime(parameters, scanner);
     handler.current = runtime.onMarket;
     const statistics = runtime.statistics;
     return <>
@@ -99,12 +94,12 @@ const TradingWorkspace = ({ parameters, setParameters, onBack }: { parameters: P
                 <span>Markets scanned <strong>{statistics.marketsScanned}</strong></span><span>Active market <strong>{statistics.activeMarket || '—'}</strong></span>
                 <span>Direction <strong>{statistics.contractType || '—'}</strong></span><span>Execution status <strong>{runtime.state.status}</strong></span>
                 <span>Trades <strong>{statistics.trades}</strong></span><span>Wins / losses <strong>{statistics.wins} / {statistics.losses}</strong></span>
-                <span>Win rate <strong>{statistics.winRate.toFixed(1)}%</strong></span><span>Net profit / loss <strong>{formatCurrencyUnits(statistics.sessionProfit, 2)}</strong></span>
-                <span>Initial stake <strong>{formatCurrencyUnits(statistics.initialStake, 2)}</strong></span><span>Current stake <strong>{statistics.currentStake === null ? '—' : formatCurrencyUnits(statistics.currentStake, 2)}</strong></span>
-                <span>Next stake <strong>{formatCurrencyUnits(statistics.nextStake, 2)}</strong></span><span>Recovery loss <strong>{formatCurrencyUnits(statistics.unrecoveredLoss, 2)}</strong></span>
-                <span>Recovery step <strong>{statistics.recoverySteps}</strong></span><span>Take profit / stop loss <strong>{formatCurrencyUnits(statistics.takeProfit, 2)} / {formatCurrencyUnits(statistics.stopLoss, 2)}</strong></span>
+                <span>Win rate <strong>{statistics.winRate.toFixed(1)}%</strong></span><span>Net profit / loss <strong>{formatCurrencyUnits(statistics.sessionProfit, statistics.precision)}</strong></span>
+                <span>Initial stake <strong>{formatCurrencyUnits(statistics.initialStake, statistics.precision)}</strong></span><span>Current stake <strong>{statistics.currentStake === null ? '—' : formatCurrencyUnits(statistics.currentStake, statistics.precision)}</strong></span>
+                <span>Next stake <strong>{formatCurrencyUnits(statistics.nextStake, statistics.precision)}</strong></span><span>Recovery loss <strong>{formatCurrencyUnits(statistics.unrecoveredLoss, statistics.precision)}</strong></span>
+                <span>Recovery step <strong>{statistics.recoverySteps}</strong></span><span>Take profit / stop loss <strong>{formatCurrencyUnits(statistics.takeProfit, statistics.precision)} / {formatCurrencyUnits(statistics.stopLoss, statistics.precision)}</strong></span>
             </div><div className='free-bots__table-wrap'><table className='free-bots__table'><thead><tr><th>Time</th><th>Market</th><th>Digit</th><th>Freq.</th><th>Group</th><th>Contract</th><th>Stake</th><th>Payout</th><th>Profit / loss</th><th>Recovery</th><th>Contract ID</th></tr></thead><tbody>
-                {statistics.history.map(trade => <tr key={trade.contractId}><td>{new Date(trade.startedAt).toLocaleString()}</td><td>{trade.symbol}</td><td>{trade.entryDigit}</td><td>{trade.entryPercentage.toFixed(1)}%</td><td>{trade.dominantGroup}</td><td>{trade.contractType}</td><td>{formatCurrencyUnits(BigInt(trade.stake), 2)}</td><td>{formatCurrencyUnits(BigInt(trade.settledPayout), 2)}</td><td>{formatCurrencyUnits(BigInt(trade.profit), 2)}</td><td>{trade.recoveryStep}</td><td>{trade.contractId}</td></tr>)}
+                {statistics.history.map(trade => <tr key={trade.contractId}><td>{new Date(trade.startedAt).toLocaleString()}</td><td>{trade.symbol}</td><td>{trade.entryDigit}</td><td>{trade.entryPercentage.toFixed(1)}%</td><td>{trade.dominantGroup}</td><td>{trade.contractType}</td><td>{formatCurrencyUnits(BigInt(trade.stake), statistics.precision)}</td><td>{formatCurrencyUnits(BigInt(trade.settledPayout), statistics.precision)}</td><td>{formatCurrencyUnits(BigInt(trade.profit), statistics.precision)}</td><td>{trade.recoveryStep}</td><td>{trade.contractId}</td></tr>)}
             </tbody></table></div></> : <p>No settled trades yet.</p>}
         </details>
     </>;
