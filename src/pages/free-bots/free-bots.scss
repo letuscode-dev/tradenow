@@ -507,6 +507,52 @@
         font-weight: 700;
     }
 
+    &__reset:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+    &__statistics {
+        margin-top: 1.6rem;
+        padding: 1.6rem 2rem;
+        border: 1px solid #d5dfed;
+        border-radius: 1.8rem;
+        background: #fff;
+    }
+
+    &__statistics summary {
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+    &__statistics p {
+        margin-top: 1.4rem;
+        color: #535e77;
+    }
+
+    &__statistics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 1.4rem;
+        margin-top: 1.6rem;
+    }
+
+    &__statistics-grid span,
+    &__statistics-grid strong {
+        display: block;
+    }
+
+    &__statistics-grid span {
+        color: #535e77;
+        font-size: 1.3rem;
+    }
+
+    &__statistics-grid strong {
+        margin-top: 0.3rem;
+        color: #071437;
+        font-size: 1.5rem;
+    }
+
     @media (width <= 900px) {
         &__layout {
             grid-template-columns: minmax(0, 1fr);

@@ -42,14 +42,18 @@ const apiErrorDetails = (cause: unknown) => {
     return { message: 'Could not subscribe to market', subscriptionId: '' };
 };
 
-export function useMarketScanner(threshold: number) {
+export function useMarketScanner(threshold: number, onSignal?: (market: MarketView) => void) {
     const { connectionStatus } = useApiBase();
     const [markets, setMarkets] = useState<MarketView[]>(() => emptyMarkets('Connecting'));
     const [loading, setLoading] = useState(true);
     const thresholdRef = useRef(threshold);
     const hadConnection = useRef(false);
     const bestMarketRef = useRef<() => MarketView | null>(() => null);
+    const marketRef = useRef<(symbol: string) => MarketView | null>(() => null);
+    const onSignalRef = useRef(onSignal);
+    onSignalRef.current = onSignal;
     const getBestMarket = useCallback(() => bestMarketRef.current(), []);
+    const getMarket = useCallback((symbol: string) => marketRef.current(symbol), []);
     thresholdRef.current = threshold;
 
     useEffect(() => {
@@ -68,18 +72,19 @@ export function useMarketScanner(threshold: number) {
         let cancelled = false;
         let pendingRender: ReturnType<typeof setTimeout> | undefined;
 
-        const snapshot = () =>
-            [...state.values()].map(item => {
-                const connected = !!item.id && !!item.updated && Date.now() - item.updated < 10000 && !item.error;
-                let status = item.status;
-                if (connected) status = item.digits.length === HISTORY_SIZE ? 'Analyzing' : 'Waiting';
-                else if (item.id && item.updated && !item.error) status = 'Reconnecting';
-                return { symbol: item.symbol, name: item.name, precision: item.precision, price: item.price,
-                    size: item.digits.length, connected, error: item.error, status,
-                    lastTickEpoch: item.lastEpoch, lastTickReceivedAt: item.updated,
-                    analysis: analyzeDigits(item.digits, thresholdRef.current) };
-            });
+        const marketView = (item: InternalMarket): MarketView => {
+            const connected = !!item.id && !!item.updated && Date.now() - item.updated < 10000 && !item.error;
+            let status = item.status;
+            if (connected) status = item.digits.length === HISTORY_SIZE ? 'Analyzing' : 'Waiting';
+            else if (item.id && item.updated && !item.error) status = 'Reconnecting';
+            return { symbol: item.symbol, name: item.name, precision: item.precision, price: item.price,
+                size: item.digits.length, connected, error: item.error, status,
+                lastTickEpoch: item.lastEpoch, lastTickReceivedAt: item.updated,
+                analysis: analyzeDigits(item.digits, thresholdRef.current) };
+        };
+        const snapshot = () => [...state.values()].map(marketView);
         bestMarketRef.current = () => selectBestMarket(snapshot(), Date.now());
+        marketRef.current = symbol => { const item = state.get(symbol); return item ? marketView(item) : null; };
         const render = () => {
             if (cancelled) return;
             setMarkets(snapshot());
@@ -116,6 +121,8 @@ export function useMarketScanner(threshold: number) {
             item.price = tick.quote;
             item.lastEpoch = tick.epoch;
             item.updated = Math.abs(Date.now() / 1000 - tick.epoch) < 30 ? Date.now() : 0;
+            const candidate = selectBestMarket([marketView(item)], Date.now());
+            if (candidate) onSignalRef.current?.(candidate);
         };
         const subscription = api.onMessage().subscribe(({ data }) => {
             if (cancelled || data.msg_type !== 'tick' || !data.tick || !data.subscription?.id) return;
@@ -211,6 +218,7 @@ export function useMarketScanner(threshold: number) {
         return () => {
             cancelled = true;
             bestMarketRef.current = () => null;
+            marketRef.current = () => null;
             subscription.unsubscribe();
             clearInterval(clock);
             if (pendingRender) clearTimeout(pendingRender);
@@ -220,5 +228,5 @@ export function useMarketScanner(threshold: number) {
             });
         };
     }, [connectionStatus]);
-    return { markets, error: '', loading, getBestMarket };
+    return { markets, error: '', loading, getBestMarket, getMarket };
 }

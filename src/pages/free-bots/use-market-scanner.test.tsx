@@ -82,6 +82,7 @@ describe('direct multi-market scanner', () => {
     it('selects directly from current ticks without waiting for a display update', async () => {
         const epoch = Math.floor(Date.now() / 1000);
         const prices = (counts: number[]) => counts.flatMap((count, digit) => Array(count).fill(100 + digit / 100));
+        const onSignal = jest.fn();
         mockSend.mockImplementation(request => {
             if (request.ticks_history) {
                 const result = history(request.ticks_history, 100, epoch);
@@ -91,7 +92,7 @@ describe('direct multi-market scanner', () => {
             }
             return Promise.resolve({});
         });
-        const { result, rerender, unmount } = renderHook(({ threshold }) => useMarketScanner(threshold), { initialProps: { threshold: 10 } });
+        const { result, rerender, unmount } = renderHook(({ threshold }) => useMarketScanner(threshold, onSignal), { initialProps: { threshold: 10 } });
         await waitFor(() => expect(result.current.markets.find(market => market.symbol === '1HZ25V')?.status).toBe('Connected'));
         let best: string | undefined;
         act(() => {
@@ -100,6 +101,7 @@ describe('direct multi-market scanner', () => {
             best = result.current.getBestMarket()?.symbol;
         });
         expect(best).toBe('1HZ25V');
+        expect(onSignal.mock.calls.map(([market]) => market.symbol)).toEqual(['1HZ10V', '1HZ25V']);
         rerender({ threshold: 15 });
         expect(result.current.getBestMarket()).toBeNull();
         unmount();
