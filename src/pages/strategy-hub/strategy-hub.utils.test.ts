@@ -1,9 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { createStrategyXml, getDigitDistribution, TStrategyParameters } from './strategy-hub.utils';
+import { createOnlyUpsXml, createStrategyXml, getDigitDistribution, hasValidOnlyUpsParameters, TStrategyParameters } from './strategy-hub.utils';
 
 const strategy_xml_path = path.join(__dirname, 'strategies', 'last-digit-frequency-analyzer.xml');
 const source_xml = fs.readFileSync(strategy_xml_path, 'utf8');
+const only_ups_xml = fs.readFileSync(path.join(__dirname, 'strategies', 'only-ups-beast.xml'), 'utf8');
 
 const default_parameters: TStrategyParameters = {
     duration: '1',
@@ -107,5 +108,36 @@ describe('getDigitDistribution', () => {
         expect(recent_digits).toHaveLength(20);
         expect(recent_digits[0]).toBe(5);
         expect(recent_digits[19]).toBe(4);
+    });
+});
+
+describe('Only Ups Beast conversion', () => {
+    const parameters: TStrategyParameters = {
+        ...default_parameters,
+        market: '1HZ10V', duration: '2', initial_stake: '0.5', martingale: '1.4', stop_loss: '30',
+    };
+
+    it('replaces both custom purchases with RUNHIGH and preserves other strategy logic', () => {
+        const original = new DOMParser().parseFromString(only_ups_xml, 'application/xml');
+        const converted = new DOMParser().parseFromString(createOnlyUpsXml(only_ups_xml, parameters), 'application/xml');
+        expect(converted.querySelector('parsererror')).toBeNull();
+        expect(converted.querySelectorAll('block[type="apollo_purchase"]')).toHaveLength(0);
+        const purchases = Array.from(converted.querySelectorAll('block[type="purchase"]'));
+        expect(purchases).toHaveLength(2);
+        expect(purchases.every(block => block.querySelector('field[name="PURCHASE_LIST"]')?.textContent === 'RUNHIGH')).toBe(true);
+        purchases.forEach(block => block.setAttribute('type', 'apollo_purchase'));
+        expect(converted.documentElement.isEqualNode(original.documentElement)).toBe(true);
+    });
+
+    it('updates only configurable bot values and validates them', () => {
+        const configured = { ...parameters, market: '1HZ50V', duration: '3', initial_stake: '1', martingale: '2', stop_loss: '20' };
+        const xml = new DOMParser().parseFromString(createOnlyUpsXml(only_ups_xml, configured), 'application/xml');
+        expect(xml.querySelector('field[name="SYMBOL_LIST"]')?.textContent).toBe('1HZ50V');
+        expect(xml.querySelector('value[name="DURATION"] field[name="NUM"]')?.textContent).toBe('3');
+        expect(getVariableSet(xml, 'Stake')?.querySelector('field[name="NUM"]')?.textContent).toBe('1');
+        expect(getVariableSet(xml, 'Martingale')?.querySelector('field[name="NUM"]')?.textContent).toBe('2');
+        expect(getVariableSet(xml, 'Stop Loss')?.querySelector('field[name="NUM"]')?.textContent).toBe('20');
+        expect(hasValidOnlyUpsParameters(configured)).toBe(true);
+        expect(hasValidOnlyUpsParameters({ ...configured, martingale: '' })).toBe(false);
     });
 });

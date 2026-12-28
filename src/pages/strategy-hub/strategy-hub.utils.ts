@@ -6,6 +6,8 @@ export type TStrategyParameters = {
     number_of_runs: string;
     payout_percentage: string;
     profit_threshold: string;
+    martingale?: string;
+    stop_loss?: string;
 };
 
 export type TDigitDistribution = {
@@ -125,6 +127,31 @@ export const createStrategyXml = (
 
     return new XMLSerializer().serializeToString(xml);
 };
+
+/** Convert the two custom purchase blocks and update only the bot's actual settings. */
+export const createOnlyUpsXml = (source_xml: string, parameters: TStrategyParameters) => {
+    const xml = new DOMParser().parseFromString(source_xml, 'application/xml');
+    if (xml.querySelector('parsererror')) throw new Error('The strategy XML could not be read.');
+
+    const purchases = Array.from(xml.querySelectorAll('block[type="apollo_purchase"]'));
+    if (purchases.length !== 2 || purchases.some(block => block.querySelector('field[name="PURCHASE_LIST"]')?.textContent !== 'RUNHIGH')) {
+        throw new Error('The strategy does not contain the expected Only Ups purchase blocks.');
+    }
+    purchases.forEach(block => block.setAttribute('type', 'purchase'));
+    updateField(xml, 'SYMBOL_LIST', parameters.market);
+    updateNumber(xml.querySelector('value[name="DURATION"] > block'), parameters.duration);
+    updateNumber(getVariableSet(xml, 'Stake'), parameters.initial_stake);
+    updateNumber(getVariableSet(xml, 'Martingale'), parameters.martingale);
+    updateNumber(getVariableSet(xml, 'Stop Loss'), parameters.stop_loss);
+    return new XMLSerializer().serializeToString(xml);
+};
+
+export const hasValidOnlyUpsParameters = (parameters: TStrategyParameters) =>
+    Boolean(parameters.market) &&
+    Number.isInteger(Number(parameters.duration)) && Number(parameters.duration) > 0 &&
+    [parameters.initial_stake, parameters.martingale, parameters.stop_loss].every(
+        value => Boolean(value) && Number.isFinite(Number(value)) && Number(value) > 0
+    );
 
 export const hasValidStrategyParameters = (parameters: TStrategyParameters) => {
     const is_positive_number = (value: string) => Number.isFinite(Number(value)) && Number(value) > 0;

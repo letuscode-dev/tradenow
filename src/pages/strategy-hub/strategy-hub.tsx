@@ -7,7 +7,9 @@ import { Localize } from '@deriv-com/translations';
 import { MARKETS, STRATEGIES, TStrategy } from './strategy-hub.data';
 import {
     createStrategyXml,
+    createOnlyUpsXml,
     getDigitDistribution,
+    hasValidOnlyUpsParameters,
     hasValidStrategyParameters,
     TDigitDistribution,
     TStrategyParameters,
@@ -194,10 +196,9 @@ const DigitDistribution = ({
     );
 };
 
-const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
+const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { strategy: TStrategy; is_expanded: boolean; onExpand: () => void; onBack: () => void }) => {
     const { run_panel } = useStore();
     const { is_running, onRunButtonClick, setActiveTabIndex } = run_panel;
-    const [is_expanded, setIsExpanded] = React.useState(false);
     const [is_submitting, setIsSubmitting] = React.useState(false);
     const [parameters, setParameters] = React.useState<TStrategyParameters>(strategy.parameters);
     const [digit_distribution, setDigitDistribution] = React.useState<TDigitDistribution[]>(EMPTY_DIGIT_DISTRIBUTION);
@@ -207,7 +208,8 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     const [is_distribution_loading, setIsDistributionLoading] = React.useState(false);
     const [has_distribution_error, setHasDistributionError] = React.useState(false);
     const [distribution_refresh_key, setDistributionRefreshKey] = React.useState(0);
-    const can_run = hasValidStrategyParameters(parameters) && !is_submitting && !is_running;
+    const is_only_ups = strategy.kind === 'only_ups';
+    const can_run = (is_only_ups ? hasValidOnlyUpsParameters(parameters) : hasValidStrategyParameters(parameters)) && !is_submitting && !is_running;
 
     React.useEffect(() => {
         let is_cancelled = false;
@@ -305,7 +307,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
 
         try {
             const result = await load({
-                block_string: createStrategyXml(strategy.xml, parameters, strategy.parameters),
+                block_string: is_only_ups ? createOnlyUpsXml(strategy.xml, parameters) : createStrategyXml(strategy.xml, parameters, strategy.parameters),
                 drop_event: null,
                 file_name: strategy.name,
                 from: save_types.UNSAVED,
@@ -338,18 +340,18 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                     <div className='strategy-hub__visual-heading'>
                         <div className='strategy-hub__visual-meta'>
                             <span className='strategy-hub__live-badge'>LIVE</span>
-                            <span className='strategy-hub__eyebrow'>LAST DIGIT FREQUENCY</span>
+                            <span className='strategy-hub__eyebrow'>{is_only_ups ? 'ONLY UPS' : 'LAST DIGIT FREQUENCY'}</span>
                         </div>
                         <strong>{strategy.name}</strong>
                     </div>
-                    <div className='strategy-hub__digits' aria-hidden='true'>
+                    {!is_only_ups && <div className='strategy-hub__digits' aria-hidden='true'>
                         <span>4</span>
                         <span>0</span>
                         <span>2</span>
                         <span className='strategy-hub__digits--active'>6</span>
                         <span>8</span>
                         <span>1</span>
-                    </div>
+                    </div>}
                 </div>
                 <div className='strategy-hub__card-content'>
                     <p>{strategy.description}</p>
@@ -357,7 +359,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         aria-controls={`strategy-settings-${strategy.id}`}
                         aria-expanded={is_expanded}
                         className='strategy-hub__load-button'
-                        onClick={() => setIsExpanded(true)}
+                        onClick={onExpand}
                         type='button'
                     >
                         <Localize i18n_default_text='Load live bot' />
@@ -376,7 +378,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
             >
                 <div className='strategy-hub__parameters-header'>
                     <div>
-                        <button className='strategy-hub__back-button' onClick={() => setIsExpanded(false)} type='button'>
+                        <button className='strategy-hub__back-button' onClick={onBack} type='button'>
                             <span aria-hidden='true'>←</span>
                             <Localize i18n_default_text='Back to strategies' />
                         </button>
@@ -429,21 +431,26 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                             step='1'
                             value={parameters.duration}
                         />
-                        <ParameterInput
+                        {!is_only_ups && <ParameterInput
                             id='number_of_runs'
                             label='Number of runs'
                             min='1'
                             onChange={onParameterChange}
                             step='1'
                             value={parameters.number_of_runs}
-                        />
+                        />}
                         <ParameterInput
                             id='initial_stake'
                             label='Initial stake'
                             onChange={onParameterChange}
                             value={parameters.initial_stake}
                         />
-                        <ParameterInput
+                        {is_only_ups ? <ParameterInput
+                            id='martingale'
+                            label='Recovery multiplier'
+                            onChange={onParameterChange}
+                            value={parameters.martingale ?? ''}
+                        /> : <ParameterInput
                             id='payout_percentage'
                             label='Payout %'
                             max='100'
@@ -451,7 +458,7 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                             onChange={onParameterChange}
                             step='1'
                             value={parameters.payout_percentage}
-                        />
+                        />}
                     </div>
                 </section>
                 <section className='strategy-hub__settings-section' aria-labelledby={`strategy-risk-${strategy.id}`}>
@@ -467,20 +474,25 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         </div>
                     </div>
                     <div className='strategy-hub__settings-grid strategy-hub__settings-grid--risk'>
-                        <ParameterInput
+                        {is_only_ups ? <ParameterInput
+                            id='stop_loss'
+                            label='Stop loss'
+                            onChange={onParameterChange}
+                            value={parameters.stop_loss ?? ''}
+                        /> : <ParameterInput
                             id='max_consecutive_losses'
                             label='Stop loss (consecutive losses)'
                             min='1'
                             onChange={onParameterChange}
                             step='1'
                             value={parameters.max_consecutive_losses}
-                        />
-                        <ParameterInput
+                        />}
+                        {!is_only_ups && <ParameterInput
                             id='profit_threshold'
                             label='Take profit'
                             onChange={onParameterChange}
                             value={parameters.profit_threshold}
-                        />
+                        />}
                     </div>
                 </section>
                 </div>
@@ -489,10 +501,10 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
                         <span aria-hidden='true' className='strategy-hub__note-icon'>✓</span>
                         <div>
                             <strong>
-                                <Localize i18n_default_text='Original strategy logic is protected' />
+                                <Localize i18n_default_text={is_only_ups ? 'Only Ups strategy' : 'Original strategy logic is protected'} />
                             </strong>
                             <p>
-                                <Localize i18n_default_text='The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.' />
+                                <Localize i18n_default_text={is_only_ups ? 'Uses the original candle and MACD conditions, loss recovery, and stop-loss logic. The custom purchase blocks are replaced with standard Only Ups purchases.' : 'The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.'} />
                             </p>
                         </div>
                     </div>
@@ -534,7 +546,9 @@ const StrategyCard = observer(({ strategy }: { strategy: TStrategy }) => {
     );
 });
 
-const StrategyHub = () => (
+const StrategyHub = () => {
+    const [active_strategy, setActiveStrategy] = React.useState<string | null>(null);
+    return (
     <div className='strategy-hub'>
         <div className='strategy-hub__header'>
             <div>
@@ -549,12 +563,13 @@ const StrategyHub = () => (
                 <Localize i18n_default_text='Choose a strategy, review its settings, and run it directly from Strategy Hub.' />
             </p>
         </div>
-        <div className='strategy-hub__cards'>
-            {STRATEGIES.map(strategy => (
-                <StrategyCard key={strategy.id} strategy={strategy} />
+        <div className={active_strategy ? 'strategy-hub__expanded' : 'strategy-hub__cards'}>
+            {STRATEGIES.filter(strategy => !active_strategy || strategy.id === active_strategy).map(strategy => (
+                <StrategyCard key={strategy.id} strategy={strategy} is_expanded={active_strategy === strategy.id} onExpand={() => setActiveStrategy(strategy.id)} onBack={() => setActiveStrategy(null)} />
             ))}
         </div>
     </div>
-);
+    );
+};
 
 export default StrategyHub;

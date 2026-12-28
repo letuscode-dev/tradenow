@@ -1,10 +1,12 @@
 import last_digit_frequency_analyzer_xml from './strategies/last-digit-frequency-analyzer.xml';
+import only_ups_beast_xml from './strategies/only-ups-beast.xml';
 import { TStrategyParameters } from './strategy-hub.utils';
 
 export type TStrategy = {
     description: string;
     id: string;
     name: string;
+    kind: 'digit_frequency' | 'only_ups';
     parameters: TStrategyParameters;
     xml: string;
 };
@@ -23,6 +25,7 @@ export const MARKETS = [
 export const STRATEGIES: TStrategy[] = [
     {
         id: 'last-digit-frequency-analyzer',
+        kind: 'digit_frequency',
         name: 'Last Digit Frequency Analyzer',
         description:
             'Analyses the last 1,000 digits to select live Digit Over or Under trades from frequency signals.',
@@ -36,5 +39,23 @@ export const STRATEGIES: TStrategy[] = [
             profit_threshold: '10',
         },
         xml: last_digit_frequency_analyzer_xml,
+    },
+    {
+        id: 'only-ups-beast',
+        kind: 'only_ups',
+        name: 'Only Ups Beast',
+        description: 'Uses one-minute candles and MACD conditions to select Only Ups trades with loss recovery.',
+        parameters: {
+            duration: '2',
+            initial_stake: '0.5',
+            market: '1HZ10V',
+            martingale: '1.4',
+            stop_loss: '30',
+            max_consecutive_losses: '',
+            number_of_runs: '',
+            payout_percentage: '',
+            profit_threshold: '',
+        },
+        xml: only_ups_beast_xml,
     },
 ];

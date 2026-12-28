@@ -1,6 +1,7 @@
 @use 'components/shared/styles/mixins' as *;
 
 .strategy-hub {
+    container-type: inline-size;
     height: calc(100vh - 15.4rem);
     min-height: 0;
     overflow-y: auto;
@@ -768,5 +769,15 @@
         &__settings-grid {
             grid-template-columns: 1fr;
         }
+    }
+}
+
+@container (max-width: 80rem) {
+    .strategy-hub__strategy-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .strategy-hub__distribution-panel {
+        position: static;
     }
 }
