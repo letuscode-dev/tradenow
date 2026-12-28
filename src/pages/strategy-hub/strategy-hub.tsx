@@ -344,14 +344,14 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                         </div>
                         <strong>{strategy.name}</strong>
                     </div>
-                    {!is_only_ups && <div className='strategy-hub__digits' aria-hidden='true'>
+                    {!is_only_ups ? <div className='strategy-hub__digits' aria-hidden='true'>
                         <span>4</span>
                         <span>0</span>
                         <span>2</span>
                         <span className='strategy-hub__digits--active'>6</span>
                         <span>8</span>
                         <span>1</span>
-                    </div>}
+                    </div> : <div className='strategy-hub__market-mark' aria-hidden='true'>↗</div>}
                 </div>
                 <div className='strategy-hub__card-content'>
                     <p>{strategy.description}</p>
@@ -546,10 +546,11 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
     );
 });
 
-const StrategyHub = () => {
+const StrategyHub = observer(() => {
+    const { run_panel } = useStore();
     const [active_strategy, setActiveStrategy] = React.useState<string | null>(null);
     return (
-    <div className='strategy-hub'>
+    <div className={`strategy-hub${run_panel.is_drawer_open ? ' strategy-hub--drawer-open' : ''}`}>
         <div className='strategy-hub__header'>
             <div>
                 <span className='strategy-hub__eyebrow'>
@@ -570,6 +571,6 @@ const StrategyHub = () => {
         </div>
     </div>
     );
-};
+});
 
 export default StrategyHub;
