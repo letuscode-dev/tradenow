@@ -153,6 +153,34 @@ export const hasValidOnlyUpsParameters = (parameters: TStrategyParameters) =>
         value => Boolean(value) && Number.isFinite(Number(value)) && Number(value) > 0
     );
 
+export const hasValidMinute40Parameters = (parameters: TStrategyParameters) => {
+    const valid_amount = (value: string | undefined) =>
+        Boolean(value) && Number.isFinite(Number(value)) && Number(value) > 0 &&
+        Number.isSafeInteger(Math.round(Number(value) * 100)) && Math.round(Number(value) * 100) > 0;
+
+    return Boolean(parameters.market) &&
+        valid_amount(parameters.initial_stake) && valid_amount(parameters.profit_threshold) &&
+        valid_amount(parameters.stop_loss) &&
+        Math.round(Number(parameters.initial_stake) * 100) <= Math.round(Number(parameters.stop_loss) * 100);
+};
+
+/** Preserve the supplied timing and recovery logic while using the standard Digit Over purchase. */
+export const createMinute40Xml = (source_xml: string, parameters: TStrategyParameters) => {
+    if (!hasValidMinute40Parameters(parameters)) throw new Error('Invalid Minute40 strategy settings.');
+    const xml = new DOMParser().parseFromString(source_xml, 'application/xml');
+    if (xml.querySelector('parsererror')) throw new Error('The strategy XML could not be read.');
+    const purchases = Array.from(xml.querySelectorAll('block[type="apollo_purchase"]'));
+    if (purchases.length !== 1 || purchases[0].querySelector('field[name="PURCHASE_LIST"]')?.textContent !== 'DIGITOVER') {
+        throw new Error('The strategy does not contain the expected Digit Over purchase block.');
+    }
+    purchases[0].setAttribute('type', 'purchase');
+    updateField(xml, 'SYMBOL_LIST', parameters.market);
+    updateNumber(getVariableSet(xml, 'Stake USD'), parameters.initial_stake);
+    updateNumber(getVariableSet(xml, 'Take profit USD'), parameters.profit_threshold);
+    updateNumber(getVariableSet(xml, 'Stop loss USD'), parameters.stop_loss);
+    return new XMLSerializer().serializeToString(xml);
+};
+
 export const hasValidStrategyParameters = (parameters: TStrategyParameters) => {
     const is_positive_number = (value: string) => Number.isFinite(Number(value)) && Number(value) > 0;
     const is_positive_integer = (value: string) => Number.isInteger(Number(value)) && Number(value) > 0;

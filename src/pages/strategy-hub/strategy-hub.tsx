@@ -8,8 +8,10 @@ import { MARKETS, STRATEGIES, TStrategy } from './strategy-hub.data';
 import {
     createStrategyXml,
     createOnlyUpsXml,
+    createMinute40Xml,
     getDigitDistribution,
     hasValidOnlyUpsParameters,
+    hasValidMinute40Parameters,
     hasValidStrategyParameters,
     TDigitDistribution,
     TStrategyParameters,
@@ -197,7 +199,7 @@ const DigitDistribution = ({
 };
 
 const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { strategy: TStrategy; is_expanded: boolean; onExpand: () => void; onBack: () => void }) => {
-    const { run_panel } = useStore();
+    const { run_panel, client } = useStore();
     const { is_running, onRunButtonClick, setActiveTabIndex } = run_panel;
     const [is_submitting, setIsSubmitting] = React.useState(false);
     const [parameters, setParameters] = React.useState<TStrategyParameters>(strategy.parameters);
@@ -209,7 +211,12 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
     const [has_distribution_error, setHasDistributionError] = React.useState(false);
     const [distribution_refresh_key, setDistributionRefreshKey] = React.useState(0);
     const is_only_ups = strategy.kind === 'only_ups';
-    const can_run = (is_only_ups ? hasValidOnlyUpsParameters(parameters) : hasValidStrategyParameters(parameters)) && !is_submitting && !is_running;
+    const is_minute40 = strategy.kind === 'minute40_over3';
+    const is_usd_account = client.is_logged_in && client.currency === 'USD';
+    const valid_parameters = is_minute40
+        ? hasValidMinute40Parameters(parameters) && is_usd_account
+        : is_only_ups ? hasValidOnlyUpsParameters(parameters) : hasValidStrategyParameters(parameters);
+    const can_run = valid_parameters && !is_submitting && !is_running;
 
     React.useEffect(() => {
         let is_cancelled = false;
@@ -307,7 +314,9 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
 
         try {
             const result = await load({
-                block_string: is_only_ups ? createOnlyUpsXml(strategy.xml, parameters) : createStrategyXml(strategy.xml, parameters, strategy.parameters),
+                block_string: is_minute40
+                    ? createMinute40Xml(strategy.xml, parameters)
+                    : is_only_ups ? createOnlyUpsXml(strategy.xml, parameters) : createStrategyXml(strategy.xml, parameters, strategy.parameters),
                 drop_event: null,
                 file_name: strategy.name,
                 from: save_types.UNSAVED,
@@ -326,7 +335,10 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
             // Keep the customer in Strategy Hub. The workspace is updated in the
             // background for the trade engine, while run activity stays in the run panel.
             setActiveTabIndex(0);
-            window.setTimeout(() => onRunButtonClick(), 0);
+            window.setTimeout(() => {
+                if (is_minute40 && (!client.is_logged_in || client.currency !== 'USD')) return;
+                onRunButtonClick();
+            }, 0);
         } catch (error) {
             console.error('Unable to load strategy from Strategy Hub.', error);
             setIsSubmitting(false);
@@ -340,11 +352,11 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                     <div className='strategy-hub__visual-heading'>
                         <div className='strategy-hub__visual-meta'>
                             <span className='strategy-hub__live-badge'>LIVE</span>
-                            <span className='strategy-hub__eyebrow'>{is_only_ups ? 'ONLY UPS' : 'LAST DIGIT FREQUENCY'}</span>
+                            <span className='strategy-hub__eyebrow'>{is_minute40 ? 'DIGIT OVER 3' : is_only_ups ? 'ONLY UPS' : 'LAST DIGIT FREQUENCY'}</span>
                         </div>
                         <strong>{strategy.name}</strong>
                     </div>
-                    {!is_only_ups ? <div className='strategy-hub__digits' aria-hidden='true'>
+                    {!is_only_ups && !is_minute40 ? <div className='strategy-hub__digits' aria-hidden='true'>
                         <span>4</span>
                         <span>0</span>
                         <span>2</span>
@@ -423,15 +435,15 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                                 ))}
                             </select>
                         </label>
-                        <ParameterInput
+                        {!is_minute40 && <ParameterInput
                             id='duration'
                             label='Duration (ticks)'
                             min='1'
                             onChange={onParameterChange}
                             step='1'
                             value={parameters.duration}
-                        />
-                        {!is_only_ups && <ParameterInput
+                        />}
+                        {!is_only_ups && !is_minute40 && <ParameterInput
                             id='number_of_runs'
                             label='Number of runs'
                             min='1'
@@ -441,7 +453,7 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                         />}
                         <ParameterInput
                             id='initial_stake'
-                            label='Initial stake'
+                            label={is_minute40 ? 'Initial stake (USD)' : 'Initial stake'}
                             onChange={onParameterChange}
                             value={parameters.initial_stake}
                         />
@@ -450,7 +462,7 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                             label='Recovery multiplier'
                             onChange={onParameterChange}
                             value={parameters.martingale ?? ''}
-                        /> : <ParameterInput
+                        /> : !is_minute40 && <ParameterInput
                             id='payout_percentage'
                             label='Payout %'
                             max='100'
@@ -474,9 +486,9 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                         </div>
                     </div>
                     <div className='strategy-hub__settings-grid strategy-hub__settings-grid--risk'>
-                        {is_only_ups ? <ParameterInput
+                        {is_only_ups || is_minute40 ? <ParameterInput
                             id='stop_loss'
-                            label='Stop loss'
+                            label={is_minute40 ? 'Stop loss (USD)' : 'Stop loss'}
                             onChange={onParameterChange}
                             value={parameters.stop_loss ?? ''}
                         /> : <ParameterInput
@@ -489,7 +501,7 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                         />}
                         {!is_only_ups && <ParameterInput
                             id='profit_threshold'
-                            label='Take profit'
+                            label={is_minute40 ? 'Take profit (USD)' : 'Take profit'}
                             onChange={onParameterChange}
                             value={parameters.profit_threshold}
                         />}
@@ -501,13 +513,19 @@ const StrategyCard = observer(({ strategy, is_expanded, onExpand, onBack }: { st
                         <span aria-hidden='true' className='strategy-hub__note-icon'>✓</span>
                         <div>
                             <strong>
-                                <Localize i18n_default_text={is_only_ups ? 'Only Ups strategy' : 'Original strategy logic is protected'} />
+                                <Localize i18n_default_text={is_minute40 ? 'Minute40 Over 3 strategy' : is_only_ups ? 'Only Ups strategy' : 'Original strategy logic is protected'} />
                             </strong>
                             <p>
-                                <Localize i18n_default_text={is_only_ups ? 'Uses the original candle and MACD conditions, loss recovery, and stop-loss logic. The custom purchase blocks are replaced with standard Only Ups purchases.' : 'The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.'} />
+                                <Localize i18n_default_text={is_minute40 ? 'Uses a one-tick Digit Over 3 contract. The entry window starts only when the bot observes exactly 20 seconds elapsed in a candle, with up to three trades and 2.3× loss recovery.' : is_only_ups ? 'Uses the original candle and MACD conditions, loss recovery, and stop-loss logic. The custom purchase blocks are replaced with standard Only Ups purchases.' : 'The bot keeps its 1,000-tick analysis, Digit Over/Under entry rules and loss-recovery logic.'} />
                             </p>
                         </div>
                     </div>
+                    {is_minute40 && !is_usd_account && <p className='strategy-hub__activity-note' role='status'>
+                        <Localize i18n_default_text='Select a USD account to run this strategy; its stake and limits are specified in USD.' />
+                    </p>}
+                    {is_minute40 && !hasValidMinute40Parameters(parameters) && <p className='strategy-hub__activity-note' role='status'>
+                        <Localize i18n_default_text='Enter positive amounts that round to at least one cent. The rounded initial stake must not exceed the rounded stop loss.' />
+                    </p>}
                     <p className='strategy-hub__activity-note'>
                         <Localize i18n_default_text='Live activity is available in Summary, Transactions and Journal without leaving Strategy Hub.' />
                     </p>

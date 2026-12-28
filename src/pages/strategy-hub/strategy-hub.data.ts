@@ -1,12 +1,13 @@
 import last_digit_frequency_analyzer_xml from './strategies/last-digit-frequency-analyzer.xml';
 import only_ups_beast_xml from './strategies/only-ups-beast.xml';
+import minute40_over3_xml from './strategies/minute40-over3.xml';
 import { TStrategyParameters } from './strategy-hub.utils';
 
 export type TStrategy = {
     description: string;
     id: string;
     name: string;
-    kind: 'digit_frequency' | 'only_ups';
+    kind: 'digit_frequency' | 'only_ups' | 'minute40_over3';
     parameters: TStrategyParameters;
     xml: string;
 };
@@ -57,5 +58,22 @@ export const STRATEGIES: TStrategy[] = [
             profit_threshold: '',
         },
         xml: only_ups_beast_xml,
+    },
+    {
+        id: 'minute40-over3',
+        kind: 'minute40_over3',
+        name: 'Minute40 Over 3',
+        description: 'Trades Digit Over 3 during the final 40 seconds of a one-minute candle, with loss recovery.',
+        parameters: {
+            duration: '1',
+            initial_stake: '0.5',
+            market: '1HZ10V',
+            stop_loss: '10',
+            profit_threshold: '5',
+            max_consecutive_losses: '',
+            number_of_runs: '',
+            payout_percentage: '',
+        },
+        xml: minute40_over3_xml,
     },
 ];

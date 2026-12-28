@@ -1,0 +1,1033 @@
+<xml xmlns="https://developers.google.com/blockly/xml" is_dbot="true" collection="false">
+  <variables>
+    <variable id="m40v0">Stake USD</variable>
+    <variable id="m40v10">Candle open</variable>
+    <variable id="m40v12">Result cents</variable>
+    <variable id="m40v1">Take profit USD</variable>
+    <variable id="m40v11">Seconds elapsed</variable>
+    <variable id="m40v4">Run cents</variable>
+    <variable id="m40v2">Stop loss USD</variable>
+    <variable id="m40v3">Next cents</variable>
+    <variable id="m40v7">Last candle</variable>
+    <variable id="m40v5">Loss left cents</variable>
+    <variable id="m40v6">Trades this minute</variable>
+    <variable id="m40v8">Order pending</variable>
+    <variable id="m40v9">Ready</variable>
+  </variables>
+  <block type="trade_definition" id="m40_1" deletable="false" x="0" y="60">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="m40_2" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">1HZ10V</field>
+        <field name="ALTERNATE_MARKETS">FALSE</field>
+        <field name="ALTERNATE_EVERY">1</field>
+        <field name="VH_ENABLED">FALSE</field>
+        <field name="VH_SETTINGS_BTN">VH Settings ⚡</field>
+        <field name="VH_MAX_STEPS">3</field>
+        <field name="VH_MIN_TRADES">2</field>
+        <next>
+          <block type="trade_definition_tradetype" id="m40_3" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">digits</field>
+            <field name="TRADETYPE_LIST">overunder</field>
+            <next>
+              <block type="trade_definition_contracttype" id="m40_4" deletable="false" movable="false">
+                <field name="TYPE_LIST">DIGITOVER</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="m40_5" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="m40_6" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="m40_7" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">FALSE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="m40_8">
+        <field name="VAR" id="m40v0">Stake USD</field>
+        <value name="VALUE">
+          <block type="math_number" id="m40_9">
+            <field name="NUM">0.5</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="m40_10">
+            <field name="VAR" id="m40v1">Take profit USD</field>
+            <value name="VALUE">
+              <block type="math_number" id="m40_11">
+                <field name="NUM">5</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="m40_12">
+                <field name="VAR" id="m40v2">Stop loss USD</field>
+                <value name="VALUE">
+                  <block type="math_number" id="m40_13">
+                    <field name="NUM">10</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="m40_18">
+                    <field name="VAR" id="m40v3">Next cents</field>
+                    <value name="VALUE">
+                      <block type="math_round" id="m40_14">
+                        <field name="OP">ROUND</field>
+                        <value name="NUM">
+                          <block type="math_arithmetic" id="m40_15">
+                            <field name="OP">MULTIPLY</field>
+                            <value name="A">
+                              <block type="variables_get" id="m40_16">
+                                <field name="VAR" id="m40v0">Stake USD</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="m40_17">
+                                <field name="NUM">100</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="m40_19">
+                        <field name="VAR" id="m40v4">Run cents</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="m40_20">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="m40_21">
+                            <field name="VAR" id="m40v5">Loss left cents</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="m40_22">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="m40_23">
+                                <field name="VAR" id="m40v6">Trades this minute</field>
+                                <value name="VALUE">
+                                  <block type="math_number" id="m40_24">
+                                    <field name="NUM">0</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="m40_25">
+                                    <field name="VAR" id="m40v7">Last candle</field>
+                                    <value name="VALUE">
+                                      <block type="math_number" id="m40_26">
+                                        <field name="NUM">0</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="variables_set" id="m40_27">
+                                        <field name="VAR" id="m40v8">Order pending</field>
+                                        <value name="VALUE">
+                                          <block type="math_number" id="m40_28">
+                                            <field name="NUM">0</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="variables_set" id="m40_29">
+                                            <field name="VAR" id="m40v9">Ready</field>
+                                            <value name="VALUE">
+                                              <block type="math_number" id="m40_30">
+                                                <field name="NUM">0</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="controls_if" id="m40_45">
+                                                <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                                                <value name="IF0">
+                                                  <block type="logic_operation" id="m40_46">
+                                                    <field name="OP">AND</field>
+                                                    <value name="A">
+                                                      <block type="logic_compare" id="m40_47">
+                                                        <field name="OP">GT</field>
+                                                        <value name="A">
+                                                          <block type="variables_get" id="m40_48">
+                                                            <field name="VAR" id="m40v3">Next cents</field>
+                                                          </block>
+                                                        </value>
+                                                        <value name="B">
+                                                          <block type="math_number" id="m40_49">
+                                                            <field name="NUM">0</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                    <value name="B">
+                                                      <block type="logic_operation" id="m40_50">
+                                                        <field name="OP">AND</field>
+                                                        <value name="A">
+                                                          <block type="logic_compare" id="m40_51">
+                                                            <field name="OP">GT</field>
+                                                            <value name="A">
+                                                              <block type="math_round" id="m40_31">
+                                                                <field name="OP">ROUND</field>
+                                                                <value name="NUM">
+                                                                  <block type="math_arithmetic" id="m40_32">
+                                                                    <field name="OP">MULTIPLY</field>
+                                                                    <value name="A">
+                                                                      <block type="variables_get" id="m40_33">
+                                                                        <field name="VAR" id="m40v1">Take profit USD</field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <value name="B">
+                                                                      <block type="math_number" id="m40_34">
+                                                                        <field name="NUM">100</field>
+                                                                      </block>
+                                                                    </value>
+                                                                  </block>
+                                                                </value>
+                                                              </block>
+                                                            </value>
+                                                            <value name="B">
+                                                              <block type="math_number" id="m40_52">
+                                                                <field name="NUM">0</field>
+                                                              </block>
+                                                            </value>
+                                                          </block>
+                                                        </value>
+                                                        <value name="B">
+                                                          <block type="logic_compare" id="m40_53">
+                                                            <field name="OP">LTE</field>
+                                                            <value name="A">
+                                                              <block type="variables_get" id="m40_54">
+                                                                <field name="VAR" id="m40v3">Next cents</field>
+                                                              </block>
+                                                            </value>
+                                                            <value name="B">
+                                                              <block type="math_round" id="m40_35">
+                                                                <field name="OP">ROUND</field>
+                                                                <value name="NUM">
+                                                                  <block type="math_arithmetic" id="m40_36">
+                                                                    <field name="OP">MULTIPLY</field>
+                                                                    <value name="A">
+                                                                      <block type="variables_get" id="m40_37">
+                                                                        <field name="VAR" id="m40v2">Stop loss USD</field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <value name="B">
+                                                                      <block type="math_number" id="m40_38">
+                                                                        <field name="NUM">100</field>
+                                                                      </block>
+                                                                    </value>
+                                                                  </block>
+                                                                </value>
+                                                              </block>
+                                                            </value>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </value>
+                                                <statement name="DO0">
+                                                  <block type="variables_set" id="m40_39">
+                                                    <field name="VAR" id="m40v9">Ready</field>
+                                                    <value name="VALUE">
+                                                      <block type="math_number" id="m40_40">
+                                                        <field name="NUM">1</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="notify" id="m40_41">
+                                                        <field name="NOTIFICATION_TYPE">info</field>
+                                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                                        <value name="MESSAGE">
+                                                          <block type="text" id="m40_42">
+                                                            <field name="TEXT">Waiting for 40 seconds left on the 1-minute candle.</field>
+                                                          </block>
+                                                        </value>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </statement>
+                                                <statement name="ELSE">
+                                                  <block type="notify" id="m40_43">
+                                                    <field name="NOTIFICATION_TYPE">error</field>
+                                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                                    <value name="MESSAGE">
+                                                      <block type="text" id="m40_44">
+                                                        <field name="TEXT">No entries. Set positive USD amounts and keep stake within stop loss.</field>
+                                                      </block>
+                                                    </value>
+                                                  </block>
+                                                </statement>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_tradeoptions" id="m40_55" deletable="false" movable="false">
+        <mutation has_first_barrier="false" has_second_barrier="false" has_prediction="true"></mutation>
+        <field name="DURATIONTYPE_LIST">t</field>
+        <field name="TRADE_EACH_TICK">FALSE</field>
+        <value name="DURATION">
+          <block type="math_number" id="m40_56">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <value name="AMOUNT">
+          <block type="math_arithmetic" id="m40_57">
+            <field name="OP">DIVIDE</field>
+            <value name="A">
+              <block type="variables_get" id="m40_58">
+                <field name="VAR" id="m40v3">Next cents</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="m40_59">
+                <field name="NUM">100</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="PREDICTION">
+          <shadow type="math_number_positive" id="Y=e71KG:)ZMzsc!c(?L}" inline="true">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="math_number" id="m40_60">
+            <field name="NUM">3</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="m40_112" deletable="false" x="1829" y="60">
+    <data>
+createmysite-owned:www.bmbtraders.site
+    </data>
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="variables_set" id="m40_117">
+        <field name="VAR" id="m40v12">Result cents</field>
+        <value name="VALUE">
+          <block type="math_round" id="m40_114">
+            <field name="OP">ROUND</field>
+            <value name="NUM">
+              <block type="math_arithmetic" id="m40_115">
+                <field name="OP">MULTIPLY</field>
+                <value name="A">
+                  <block type="read_details" id="m40_113">
+                    <field name="DETAIL_INDEX">4</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="m40_116">
+                    <field name="NUM">100</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="m40_118">
+            <field name="VAR" id="m40v4">Run cents</field>
+            <value name="VALUE">
+              <block type="math_arithmetic" id="m40_119">
+                <field name="OP">ADD</field>
+                <value name="A">
+                  <block type="variables_get" id="m40_120">
+                    <field name="VAR" id="m40v4">Run cents</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="variables_get" id="m40_121">
+                    <field name="VAR" id="m40v12">Result cents</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="m40_166">
+                <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_compare" id="m40_167">
+                    <field name="OP">LT</field>
+                    <value name="A">
+                      <block type="variables_get" id="m40_168">
+                        <field name="VAR" id="m40v12">Result cents</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="m40_169">
+                        <field name="NUM">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="variables_set" id="m40_122">
+                    <field name="VAR" id="m40v5">Loss left cents</field>
+                    <value name="VALUE">
+                      <block type="math_arithmetic" id="m40_123">
+                        <field name="OP">MINUS</field>
+                        <value name="A">
+                          <block type="variables_get" id="m40_124">
+                            <field name="VAR" id="m40v5">Loss left cents</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="variables_get" id="m40_125">
+                            <field name="VAR" id="m40v12">Result cents</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="m40_132">
+                        <field name="VAR" id="m40v3">Next cents</field>
+                        <value name="VALUE">
+                          <block type="math_round" id="m40_126">
+                            <field name="OP">ROUND</field>
+                            <value name="NUM">
+                              <block type="math_arithmetic" id="m40_127">
+                                <field name="OP">DIVIDE</field>
+                                <value name="A">
+                                  <block type="math_arithmetic" id="m40_128">
+                                    <field name="OP">MULTIPLY</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_129">
+                                        <field name="VAR" id="m40v3">Next cents</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="m40_130">
+                                        <field name="NUM">23</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_131">
+                                    <field name="NUM">10</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="variables_set" id="m40_137">
+                    <field name="VAR" id="m40v3">Next cents</field>
+                    <value name="VALUE">
+                      <block type="math_round" id="m40_133">
+                        <field name="OP">ROUND</field>
+                        <value name="NUM">
+                          <block type="math_arithmetic" id="m40_134">
+                            <field name="OP">MULTIPLY</field>
+                            <value name="A">
+                              <block type="variables_get" id="m40_135">
+                                <field name="VAR" id="m40v0">Stake USD</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="m40_136">
+                                <field name="NUM">100</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="m40_144">
+                        <value name="IF0">
+                          <block type="logic_compare" id="m40_145">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="variables_get" id="m40_146">
+                                <field name="VAR" id="m40v5">Loss left cents</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="m40_147">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="controls_if" id="m40_140">
+                            <value name="IF0">
+                              <block type="logic_compare" id="m40_141">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_142">
+                                    <field name="VAR" id="m40v6">Trades this minute</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_143">
+                                    <field name="NUM">3</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="notify" id="m40_138">
+                                <field name="NOTIFICATION_TYPE">info</field>
+                                <field name="NOTIFICATION_SOUND">silent</field>
+                                <value name="MESSAGE">
+                                  <block type="text" id="m40_139">
+                                    <field name="TEXT">Three trades complete. Waiting for the next entry.</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </statement>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="controls_if" id="m40_162">
+                            <value name="IF0">
+                              <block type="logic_compare" id="m40_163">
+                                <field name="OP">GT</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_164">
+                                    <field name="VAR" id="m40v5">Loss left cents</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_165">
+                                    <field name="NUM">0</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="variables_set" id="m40_148">
+                                <field name="VAR" id="m40v5">Loss left cents</field>
+                                <value name="VALUE">
+                                  <block type="math_arithmetic" id="m40_149">
+                                    <field name="OP">MINUS</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_150">
+                                        <field name="VAR" id="m40v5">Loss left cents</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="variables_get" id="m40_151">
+                                        <field name="VAR" id="m40v12">Result cents</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="controls_if" id="m40_158">
+                                    <value name="IF0">
+                                      <block type="logic_compare" id="m40_159">
+                                        <field name="OP">LTE</field>
+                                        <value name="A">
+                                          <block type="variables_get" id="m40_160">
+                                            <field name="VAR" id="m40v5">Loss left cents</field>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="math_number" id="m40_161">
+                                            <field name="NUM">0</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <statement name="DO0">
+                                      <block type="variables_set" id="m40_152">
+                                        <field name="VAR" id="m40v5">Loss left cents</field>
+                                        <value name="VALUE">
+                                          <block type="math_number" id="m40_153">
+                                            <field name="NUM">0</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="variables_set" id="m40_154">
+                                            <field name="VAR" id="m40v6">Trades this minute</field>
+                                            <value name="VALUE">
+                                              <block type="math_number" id="m40_155">
+                                                <field name="NUM">3</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="notify" id="m40_156">
+                                                <field name="NOTIFICATION_TYPE">success</field>
+                                                <field name="NOTIFICATION_SOUND">silent</field>
+                                                <value name="MESSAGE">
+                                                  <block type="text" id="m40_157">
+                                                    <field name="TEXT">Loss recovered. No more trades this candle.</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </statement>
+                                  </block>
+                                </next>
+                              </block>
+                            </statement>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="m40_200">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                    <value name="IF0">
+                      <block type="logic_compare" id="m40_201">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="variables_get" id="m40_202">
+                            <field name="VAR" id="m40v4">Run cents</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_round" id="m40_170">
+                            <field name="OP">ROUND</field>
+                            <value name="NUM">
+                              <block type="math_arithmetic" id="m40_171">
+                                <field name="OP">MULTIPLY</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_172">
+                                    <field name="VAR" id="m40v1">Take profit USD</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_173">
+                                    <field name="NUM">100</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="notify" id="m40_174">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <block type="text" id="m40_175">
+                            <field name="TEXT">Take profit reached. Run finished.</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="controls_if" id="m40_195">
+                        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                        <value name="IF0">
+                          <block type="logic_compare" id="m40_196">
+                            <field name="OP">GT</field>
+                            <value name="A">
+                              <block type="variables_get" id="m40_197">
+                                <field name="VAR" id="m40v3">Next cents</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_arithmetic" id="m40_198">
+                                <field name="OP">ADD</field>
+                                <value name="A">
+                                  <block type="math_round" id="m40_176">
+                                    <field name="OP">ROUND</field>
+                                    <value name="NUM">
+                                      <block type="math_arithmetic" id="m40_177">
+                                        <field name="OP">MULTIPLY</field>
+                                        <value name="A">
+                                          <block type="variables_get" id="m40_178">
+                                            <field name="VAR" id="m40v2">Stop loss USD</field>
+                                          </block>
+                                        </value>
+                                        <value name="B">
+                                          <block type="math_number" id="m40_179">
+                                            <field name="NUM">100</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="variables_get" id="m40_199">
+                                    <field name="VAR" id="m40v4">Run cents</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="notify" id="m40_180">
+                            <field name="NOTIFICATION_TYPE">warn</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <block type="text" id="m40_181">
+                                <field name="TEXT">Stopped. The next stake would exceed the loss limit.</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                        <statement name="ELSE">
+                          <block type="controls_if" id="m40_188">
+                            <value name="IF0">
+                              <block type="logic_compare" id="m40_189">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_190">
+                                    <field name="VAR" id="m40v6">Trades this minute</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_191">
+                                    <field name="NUM">3</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <statement name="DO0">
+                              <block type="controls_if" id="m40_184">
+                                <value name="IF0">
+                                  <block type="logic_compare" id="m40_185">
+                                    <field name="OP">GT</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_186">
+                                        <field name="VAR" id="m40v5">Loss left cents</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="m40_187">
+                                        <field name="NUM">0</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <statement name="DO0">
+                                  <block type="notify" id="m40_182">
+                                    <field name="NOTIFICATION_TYPE">info</field>
+                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                    <value name="MESSAGE">
+                                      <block type="text" id="m40_183">
+                                        <field name="TEXT">Three trades. Recovery waits for the next entry.</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </statement>
+                              </block>
+                            </statement>
+                            <next>
+                              <block type="variables_set" id="m40_192">
+                                <field name="VAR" id="m40v8">Order pending</field>
+                                <value name="VALUE">
+                                  <block type="math_number" id="m40_193">
+                                    <field name="NUM">0</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="trade_again" id="m40_194"></block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="m40_63" collapsed="true" deletable="false" x="0" y="1548">
+    <data>
+createmysite-owned:www.bmbtraders.site
+    </data>
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="variables_set" id="m40_64">
+        <field name="VAR" id="m40v10">Candle open</field>
+        <value name="VALUE">
+          <block type="read_ohlc" id="m40_61">
+            <field name="OHLCFIELD_LIST">epoch</field>
+            <field name="CANDLEINTERVAL_LIST">60</field>
+            <value name="CANDLEINDEX">
+              <block type="math_number" id="m40_62">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="m40_66">
+            <field name="VAR" id="m40v11">Seconds elapsed</field>
+            <value name="VALUE">
+              <block type="math_arithmetic" id="m40_67">
+                <field name="OP">MINUS</field>
+                <value name="A">
+                  <block type="epoch" id="m40_65"></block>
+                </value>
+                <value name="B">
+                  <block type="variables_get" id="m40_68">
+                    <field name="VAR" id="m40v10">Candle open</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_if" id="m40_73">
+                <value name="IF0">
+                  <block type="logic_operation" id="m40_74">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="m40_75">
+                        <field name="OP">GT</field>
+                        <value name="A">
+                          <block type="variables_get" id="m40_76">
+                            <field name="VAR" id="m40v10">Candle open</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="variables_get" id="m40_77">
+                            <field name="VAR" id="m40v7">Last candle</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="m40_78">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="m40_79">
+                            <field name="VAR" id="m40v11">Seconds elapsed</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="m40_80">
+                            <field name="NUM">20</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="variables_set" id="m40_69">
+                    <field name="VAR" id="m40v7">Last candle</field>
+                    <value name="VALUE">
+                      <block type="variables_get" id="m40_70">
+                        <field name="VAR" id="m40v10">Candle open</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="m40_71">
+                        <field name="VAR" id="m40v6">Trades this minute</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="m40_72">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="m40_100">
+                    <value name="IF0">
+                      <block type="logic_operation" id="m40_101">
+                        <field name="OP">AND</field>
+                        <value name="A">
+                          <block type="logic_compare" id="m40_102">
+                            <field name="OP">EQ</field>
+                            <value name="A">
+                              <block type="variables_get" id="m40_103">
+                                <field name="VAR" id="m40v10">Candle open</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="variables_get" id="m40_104">
+                                <field name="VAR" id="m40v7">Last candle</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_operation" id="m40_105">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="logic_compare" id="m40_106">
+                                <field name="OP">GTE</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_107">
+                                    <field name="VAR" id="m40v11">Seconds elapsed</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_108">
+                                    <field name="NUM">20</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_compare" id="m40_109">
+                                <field name="OP">LT</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_110">
+                                    <field name="VAR" id="m40v11">Seconds elapsed</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_111">
+                                    <field name="NUM">60</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="controls_if" id="m40_88">
+                        <value name="IF0">
+                          <block type="logic_operation" id="m40_89">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="logic_compare" id="m40_90">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="m40_91">
+                                    <field name="VAR" id="m40v9">Ready</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="math_number" id="m40_92">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_operation" id="m40_93">
+                                <field name="OP">AND</field>
+                                <value name="A">
+                                  <block type="logic_compare" id="m40_94">
+                                    <field name="OP">EQ</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_95">
+                                        <field name="VAR" id="m40v8">Order pending</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="m40_96">
+                                        <field name="NUM">0</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_compare" id="m40_97">
+                                    <field name="OP">LT</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_98">
+                                        <field name="VAR" id="m40v6">Trades this minute</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="m40_99">
+                                        <field name="NUM">3</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="m40_81">
+                            <field name="VAR" id="m40v8">Order pending</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="m40_82">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="m40_83">
+                                <field name="VAR" id="m40v6">Trades this minute</field>
+                                <value name="VALUE">
+                                  <block type="math_arithmetic" id="m40_84">
+                                    <field name="OP">ADD</field>
+                                    <value name="A">
+                                      <block type="variables_get" id="m40_85">
+                                        <field name="VAR" id="m40v6">Trades this minute</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <block type="math_number" id="m40_86">
+                                        <field name="NUM">1</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="apollo_purchase" id="m40_87">
+                                    <field name="PURCHASE_LIST">DIGITOVER</field>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

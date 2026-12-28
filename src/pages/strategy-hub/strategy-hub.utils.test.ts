@@ -1,10 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { createOnlyUpsXml, createStrategyXml, getDigitDistribution, hasValidOnlyUpsParameters, TStrategyParameters } from './strategy-hub.utils';
+import { createMinute40Xml, createOnlyUpsXml, createStrategyXml, getDigitDistribution, hasValidMinute40Parameters, hasValidOnlyUpsParameters, TStrategyParameters } from './strategy-hub.utils';
 
 const strategy_xml_path = path.join(__dirname, 'strategies', 'last-digit-frequency-analyzer.xml');
 const source_xml = fs.readFileSync(strategy_xml_path, 'utf8');
 const only_ups_xml = fs.readFileSync(path.join(__dirname, 'strategies', 'only-ups-beast.xml'), 'utf8');
+const minute40_xml = fs.readFileSync(path.join(__dirname, 'strategies', 'minute40-over3.xml'), 'utf8');
 
 const default_parameters: TStrategyParameters = {
     duration: '1',
@@ -139,5 +140,36 @@ describe('Only Ups Beast conversion', () => {
         expect(getVariableSet(xml, 'Stop Loss')?.querySelector('field[name="NUM"]')?.textContent).toBe('20');
         expect(hasValidOnlyUpsParameters(configured)).toBe(true);
         expect(hasValidOnlyUpsParameters({ ...configured, martingale: '' })).toBe(false);
+    });
+});
+
+describe('Minute40 Over 3 conversion', () => {
+    const parameters: TStrategyParameters = {
+        ...default_parameters, market: '1HZ10V', duration: '1', initial_stake: '0.5', profit_threshold: '5', stop_loss: '10',
+    };
+
+    it('preserves the source apart from the approved purchase substitution', () => {
+        const original = new DOMParser().parseFromString(minute40_xml, 'application/xml');
+        const converted = new DOMParser().parseFromString(createMinute40Xml(minute40_xml, parameters), 'application/xml');
+        const purchases = converted.querySelectorAll('block[type="purchase"]');
+        expect(purchases).toHaveLength(1);
+        expect(purchases[0].querySelector('field[name="PURCHASE_LIST"]')?.textContent).toBe('DIGITOVER');
+        expect(converted.querySelector('value[name="PREDICTION"] > block field[name="NUM"]')?.textContent).toBe('3');
+        expect(converted.querySelector('value[name="DURATION"] > block field[name="NUM"]')?.textContent).toBe('1');
+        purchases[0].setAttribute('type', 'apollo_purchase');
+        expect(converted.documentElement.isEqualNode(original.documentElement)).toBe(true);
+    });
+
+    it('sets the market and monetary limits and rejects invalid rounded values', () => {
+        const configured = { ...parameters, market: '1HZ50V', initial_stake: '1.25', profit_threshold: '7', stop_loss: '12' };
+        const xml = new DOMParser().parseFromString(createMinute40Xml(minute40_xml, configured), 'application/xml');
+        expect(xml.querySelector('field[name="SYMBOL_LIST"]')?.textContent).toBe('1HZ50V');
+        expect(getVariableSet(xml, 'Stake USD')?.querySelector('field[name="NUM"]')?.textContent).toBe('1.25');
+        expect(getVariableSet(xml, 'Take profit USD')?.querySelector('field[name="NUM"]')?.textContent).toBe('7');
+        expect(getVariableSet(xml, 'Stop loss USD')?.querySelector('field[name="NUM"]')?.textContent).toBe('12');
+        expect(hasValidMinute40Parameters(configured)).toBe(true);
+        expect(hasValidMinute40Parameters({ ...configured, initial_stake: '0.004' })).toBe(false);
+        expect(hasValidMinute40Parameters({ ...configured, initial_stake: '15' })).toBe(false);
+        expect(() => createMinute40Xml(minute40_xml, { ...configured, stop_loss: '0' })).toThrow();
     });
 });
